@@ -1,0 +1,56 @@
+[package]
+name = "winmac"
+version = "2.0.0"
+edition = "2024"
+description = "Öffnet macOS-DMGs unter Windows, analysiert .app-Bundles und installiert lauffähige Apps."
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+plist = "1"
+icns = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "ico", "jpeg", "gif", "tiff", "bmp", "webp"] }
+walkdir = "2"
+ureq = "3"
+mslnk = "0.1"
+winreg = "0.55"
+rfd = "0.15"
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+sha2 = "0.11.3"
+winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
+windows-sys = { version = "0.101.0", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Kernel", "Win32_System_Memory", "Win32_System_Threading", "Win32_System_Power", "Win32_System_Time", "Win32_System_SystemInformation", "Win32_System_LibraryLoader", "Win32_System_ApplicationInstallationAndServicing", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Gdi", "Win32_Security_Credentials", "Win32_System_JobObjects", "Win32_Media", "Win32_Media_Audio", "Win32_Media_Multimedia", "Win32_System_DataExchange", "Win32_System_Ole", "Win32_Graphics_Dwm", "Win32_UI_Input_Ime", "Win32_Storage_Xps", "Win32_Security_Cryptography", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_System_Registry", "Win32_System_Pipes", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_Storage_FileSystem"] }
+# Native DMG stack (UDIF chunks, HFS+/APFS, decmpfs)
+flate2 = "1.1"
+bzip2 = "0.6"
+lzma-rs = "0.3"
+lzfse_rust = "0.2"
+crc32fast = "1.5"
+junction = "1"
+# Audited 2026-12-18 (commit 92ca11a): pinned to exactly this version.
+rust-glass = "=0.4.0"
+# Brain apps (pybrain.rs / brainclient.rs): local WebSocket to the app's Python brain.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+getrandom = "0.3"
+# Freefall original-style UI (src/freefall/): CPU rendering into layered Win32 windows.
+tiny-skia = { version = "=0.11.4", default-features = false, features = ["std", "simd"] }
+cosmic-text = "=0.19.0"
+hayro-jpeg2000 = { version = "0.6.0", default-features = false, features = ["std"] }
+# AirDrop (src/airdrop): TLS with self-made certificates, raw multicast sockets.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
+socket2 = { version = "0.6.7", features = ["all"] }
+# AirDrop: Bluetooth LE advertisement that wakes Apple devices (WinRT).
+windows = { version = "0.62", features = ["Devices_Bluetooth_Advertisement", "Storage_Streams", "Foundation", "Foundation_Collections", "Win32_System_WinRT"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.dev.package."*"]
+opt-level = 3

@@ -1,0 +1,9 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ x86_64-macos ]
+install-name:    '/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation'
+exports:
+  - targets:         [ x86_64-macos ]
+    symbols:         [ _NSClassFromString, _NSDefaultRunLoopMode, _NSFullUserName, _NSGenericException, _NSHomeDirectory, _NSInternalInconsistencyException, _NSInvalidArgumentException, _NSLog, _NSLogv, _NSRangeException, _NSRunLoopCommonModes, _NSSelectorFromString, _NSStringFromCGPoint, _NSStringFromCGRect, _NSStringFromCGSize, _NSStringFromClass, _NSStringFromPoint, _NSStringFromProtocol, _NSStringFromRect, _NSStringFromSelector, _NSStringFromSize, _NSTemporaryDirectory, _NSUserName ]
+    objc-classes:    [ NSArray, NSAutoreleasePool, NSBundle, NSCharacterSet, NSDate, NSDictionary, NSException, NSMutableArray, NSMutableDictionary, NSMutableString, NSNotification, NSNotificationCenter, NSNumber, NSProcessInfo, NSRunLoop, NSString, NSThread, NSTimer, NSUserDefaults ]
+...

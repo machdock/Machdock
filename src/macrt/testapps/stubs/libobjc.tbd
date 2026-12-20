@@ -1,0 +1,9 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ x86_64-macos ]
+install-name:    '/usr/lib/libobjc.A.dylib'
+exports:
+  - targets:         [ x86_64-macos ]
+    symbols:         [ __objc_empty_cache, __objc_empty_vtable, _class_addMethod, _class_conformsToProtocol, _class_createInstance, _class_getInstanceSize, _class_getMethodImplementation, _class_getName, _class_getSuperclass, _class_isMetaClass, _class_replaceMethod, _class_respondsToSelector, _objc_alloc, _objc_allocWithZone, _objc_alloc_init, _objc_autorelease, _objc_autoreleasePoolPop, _objc_autoreleasePoolPush, _objc_autoreleaseReturnValue, _objc_claimAutoreleasedReturnValue, _objc_copyCppObjectAtomic, _objc_copyStruct, _objc_copyWeak, _objc_destroyWeak, _objc_enumerationMutation, _objc_exception_rethrow, _objc_exception_throw, _objc_getAssociatedObject, _objc_getClass, _objc_getMetaClass, _objc_getProperty, _objc_getRequiredClass, _objc_initWeak, _objc_loadWeak, _objc_loadWeakRetained, _objc_lookUpClass, _objc_moveWeak, _objc_msgSend, _objc_msgSendSuper, _objc_msgSendSuper2, _objc_msgSendSuper2_stret, _objc_msgSendSuper_stret, _objc_msgSend_fp2ret, _objc_msgSend_fpret, _objc_msgSend_stret, _objc_opt_class, _objc_opt_isKindOfClass, _objc_opt_new, _objc_opt_respondsToSelector, _objc_opt_self, _objc_release, _objc_removeAssociatedObjects, _objc_retain, _objc_retainAutorelease, _objc_retainAutoreleaseReturnValue, _objc_retainAutoreleasedReturnValue, _objc_setAssociatedObject, _objc_setProperty, _objc_setProperty_atomic, _objc_setProperty_atomic_copy, _objc_setProperty_nonatomic, _objc_setProperty_nonatomic_copy, _objc_storeStrong, _objc_storeWeak, _objc_sync_enter, _objc_sync_exit, _objc_terminate, _objc_unsafeClaimAutoreleasedReturnValue, _object_dispose, _object_getClass, _object_getClassName, _object_setClass, _sel_getName, _sel_getUid, _sel_isEqual, _sel_registerName ]
+    objc-classes:    [ NSObject, Protocol ]
+...

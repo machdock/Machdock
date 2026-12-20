@@ -1,0 +1,3 @@
+module ObjectiveC [system] { umbrella header "objc/objc.h" export * }
+module os_c [system] { header "os_log_min.h" export * }
+module FoundationC [system] { header "FoundationC.h" export * }

@@ -1,0 +1,1 @@
+framework module CoreGraphics [system] { umbrella header "CoreGraphics.h" export * }

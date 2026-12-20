@@ -1,0 +1,1 @@
+framework module UniformTypeIdentifiers [system] { umbrella header "UniformTypeIdentifiers.h" export * }

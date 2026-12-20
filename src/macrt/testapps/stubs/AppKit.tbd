@@ -1,0 +1,9 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ x86_64-macos ]
+install-name:    '/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit'
+exports:
+  - targets:         [ x86_64-macos ]
+    symbols:         [ _NSApp, _NSApplicationDidBecomeActiveNotification, _NSApplicationDidFinishLaunchingNotification, _NSApplicationMain, _NSApplicationWillFinishLaunchingNotification, _NSApplicationWillTerminateNotification, _NSBackgroundColorAttributeName, _NSBeep, _NSControlTextDidChangeNotification, _NSControlTextDidEndEditingNotification, _NSEraseRect, _NSFontAttributeName, _NSForegroundColorAttributeName, _NSFrameRect, _NSFrameRectWithWidth, _NSModalPanelRunLoopMode, _NSRectFill, _NSRectFillUsingOperation, _NSWindowDidBecomeKeyNotification, _NSWindowDidResignKeyNotification, _NSWindowDidResizeNotification, _NSWindowWillCloseNotification ]
+    objc-classes:    [ NSAlert, NSApplication, NSBezierPath, NSButton, NSColor, NSControl, NSEvent, NSFont, NSGraphicsContext, NSMenu, NSMenuItem, NSPanel, NSResponder, NSScreen, NSSecureTextField, NSTextField, NSView, NSWindow, NSWindowController ]
+...
