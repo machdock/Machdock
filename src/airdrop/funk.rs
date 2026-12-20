@@ -43,7 +43,7 @@ pub fn verify(path: &Path, size: u64, sha256: &str) -> Result<(), String> {
     let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let len = f.metadata().map_err(|e| e.to_string())?.len();
     if len != size {
-        return Err(format!("Die Datei hat {len} statt {size} Bytes."));
+        return Err(crate::tf!("Die Datei hat {} statt {} Bytes.", len, size));
     }
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 1 << 16];
@@ -55,7 +55,7 @@ pub fn verify(path: &Path, size: u64, sha256: &str) -> Result<(), String> {
         h.update(&buf[..n]);
     }
     if hex(&h.finalize()) != sha256 {
-        return Err("Die Prüfsumme stimmt nicht. Die Datei wurde nicht gestartet.".into());
+        return Err(crate::i18n::tr("Die Prüfsumme stimmt nicht. Die Datei wurde nicht gestartet.").into());
     }
     Ok(())
 }
@@ -99,7 +99,7 @@ fn run_and_wait(program: &Path, args: &str) -> Result<u32, String> {
         info.lpParameters = params.as_ptr();
         info.nShow = 1;
         if ShellExecuteExW(&mut info) == 0 {
-            return Err(if GetLastError() == 1223 { "Abgebrochen: Windows hat keine Administratorrechte bekommen.".into() } else { format!("{} ließ sich nicht starten.", program.display()) });
+            return Err(if GetLastError() == 1223 { crate::i18n::tr("Abgebrochen: Windows hat keine Administratorrechte bekommen.").into() } else { crate::tf!("{} ließ sich nicht starten.", program.display()) });
         }
         if info.hProcess.is_null() {
             return Ok(0);
@@ -124,7 +124,7 @@ pub fn install(dir: &Path) -> Result<(), String> {
             hide();
             Ok(())
         }
-        code => Err(format!("Das Installationsprogramm von nekodrop endete mit Fehler {code}.")),
+        code => Err(crate::tf!("Das Installationsprogramm von nekodrop endete mit Fehler {}.", code)),
     }
 }
 
@@ -180,11 +180,11 @@ fn uninstaller() -> Option<PathBuf> {
 /// Switches the radio off: runs nekodrop's uninstaller, which gives the Wi-Fi adapter back to Windows.
 pub fn remove() -> Result<(), String> {
     let Some(un) = uninstaller() else {
-        return Err("Das Deinstallationsprogramm von nekodrop wurde nicht gefunden. Entferne nekodrop in den Windows-Einstellungen unter „Apps“.".into());
+        return Err(crate::i18n::tr("Das Deinstallationsprogramm von nekodrop wurde nicht gefunden. Entferne nekodrop in den Windows-Einstellungen unter „Apps“.").into());
     };
     match run_and_wait(&un, QUIET)? {
         0 => Ok(()),
-        code => Err(format!("Das Deinstallationsprogramm von nekodrop endete mit Fehler {code}.")),
+        code => Err(crate::tf!("Das Deinstallationsprogramm von nekodrop endete mit Fehler {}.", code)),
     }
 }
 

@@ -1,6 +1,7 @@
 //! WinMac user interface, built on rust-glass (GPU-rendered Liquid Glass).
 
 use crate::model::*;
+use crate::i18n::tr;
 use crate::{coreapp, dmg, install, oss, update, winget};
 use rust_glass::context::HostCommand;
 use rust_glass::prelude::*;
@@ -41,13 +42,13 @@ pub fn run() -> Result<(), String> {
         if let Some(id) = args.get(1) {
             let yes = rfd::MessageDialog::new()
                 .set_title("WinMac")
-                .set_description(format!("„{id}“ wirklich deinstallieren?"))
+                .set_description(crate::tf!("„{}“ wirklich deinstallieren?", id))
                 .set_buttons(rfd::MessageButtons::YesNo)
                 .show();
             if yes == rfd::MessageDialogResult::Yes {
                 let msg = match install::uninstall(id) {
-                    Ok(()) => "Deinstalliert.".to_string(),
-                    Err(e) => format!("Fehler: {e:#}"),
+                    Ok(()) => tr("Deinstalliert.").to_string(),
+                    Err(e) => crate::tf!("Fehler: {}", format!("{e:#}")),
                 };
                 rfd::MessageDialog::new().set_title("WinMac").set_description(msg).show();
             }
@@ -57,22 +58,22 @@ pub fn run() -> Result<(), String> {
 
     if args.first().is_some_and(|a| a == "--uninstall-self") {
         let yes = rfd::MessageDialog::new()
-            .set_title("WinMac deinstallieren")
-            .set_description("WinMac wirklich von diesem PC entfernen?")
+            .set_title(tr("WinMac deinstallieren"))
+            .set_description(tr("WinMac wirklich von diesem PC entfernen?"))
             .set_buttons(rfd::MessageButtons::YesNo)
             .show();
         if yes == rfd::MessageDialogResult::Yes {
             let n = install::list_installed().len();
             let with_apps = n > 0
                 && rfd::MessageDialog::new()
-                    .set_title("WinMac deinstallieren")
-                    .set_description(format!("Sollen auch die {n} mit WinMac installierten Apps entfernt werden?"))
+                    .set_title(tr("WinMac deinstallieren"))
+                    .set_description(crate::tf!("Sollen auch die {} mit WinMac installierten Apps entfernt werden?", n))
                     .set_buttons(rfd::MessageButtons::YesNo)
                     .show()
                     == rfd::MessageDialogResult::Yes;
             let msg = match install::uninstall_self(with_apps) {
-                Ok(()) => "WinMac wurde entfernt.".to_string(),
-                Err(e) => format!("Fehler: {e:#}"),
+                Ok(()) => tr("WinMac wurde entfernt.").to_string(),
+                Err(e) => crate::tf!("Fehler: {}", format!("{e:#}")),
             };
             rfd::MessageDialog::new().set_title("WinMac").set_description(msg).show();
         }
@@ -82,12 +83,12 @@ pub fn run() -> Result<(), String> {
     // Started as the setup program (`WinMac-Setup.exe`, or `--setup`): install and open the installed copy.
     if install::is_setup_start(&args) && !install::is_running_installed() {
         let silent = args.iter().any(|a| a == "--silent");
-        let text = format!(
+        let text = crate::tf!(
             "WinMac {} auf diesem PC installieren?\n\nWinMac kommt nach {}, ins Startmenü und in die Windows-Einstellungen unter „Installierte Apps“ (dort lässt es sich wieder entfernen). DMG-Dateien öffnen sich danach mit WinMac. Administratorrechte braucht es nicht.",
             env!("CARGO_PKG_VERSION"),
             install::self_install_dir().display()
         );
-        if !silent && rfd::MessageDialog::new().set_title("WinMac installieren").set_description(text).set_buttons(rfd::MessageButtons::OkCancel).show() != rfd::MessageDialogResult::Ok {
+        if !silent && rfd::MessageDialog::new().set_title(tr("WinMac installieren")).set_description(text).set_buttons(rfd::MessageButtons::OkCancel).show() != rfd::MessageDialogResult::Ok {
             return Ok(());
         }
         match install::install_self() {
@@ -101,9 +102,9 @@ pub fn run() -> Result<(), String> {
                     std::process::exit(1);
                 }
                 rfd::MessageDialog::new()
-                    .set_title("WinMac installieren")
+                    .set_title(tr("WinMac installieren"))
                     .set_level(rfd::MessageLevel::Error)
-                    .set_description(format!("Die Installation ist fehlgeschlagen:\n{e:#}\n\nLäuft WinMac noch? Dann bitte schliessen und noch einmal versuchen."))
+                    .set_description(crate::tf!("Die Installation ist fehlgeschlagen:\n{}\n\nLäuft WinMac noch? Dann bitte schliessen und noch einmal versuchen.", format!("{e:#}")))
                     .show();
             }
         }
@@ -155,17 +156,33 @@ struct Settings {
     auto_update: bool,
     /// When that was last done, in seconds since 1970.
     update_checked: u64,
+    /// Language code of the interface; empty = the language of Windows.
+    language: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { appearance: Appearance::System, glass_tint: 0.35, reduce_transparency: false, airdrop_on: false, airdrop_name: String::new(), airdrop_clipboard: true, auto_update: true, update_checked: 0 }
+        Self { appearance: Appearance::System, glass_tint: 0.35, reduce_transparency: false, airdrop_on: false, airdrop_name: String::new(), airdrop_clipboard: true, auto_update: true, update_checked: 0, language: String::new() }
     }
 }
 
 fn settings_path() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     base.join("WinMac").join("settings.json")
+}
+
+/// A path as the interface shows it. For pictures (`WINMAC_DEMO`) the user's own folders are replaced.
+pub fn shown_path(p: &Path) -> String {
+    if std::env::var_os("WINMAC_DEMO").is_none() {
+        return p.display().to_string();
+    }
+    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    format!("C:\\WinMac\\{name}")
+}
+
+/// The language code chosen in the settings; empty when WinMac follows Windows.
+pub fn language_setting() -> String {
+    load_settings().language
 }
 
 fn load_settings() -> Settings {
@@ -350,13 +367,13 @@ impl WinMacApp {
         }
         self.page = PAGE_OPEN;
         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        self.spawn(&format!("Öffne {name} …"), move |progress| {
+        self.spawn(&crate::tf!("Öffne {} …", name), move |progress| {
             Msg::Opened(dmg::open(&path, progress).map_err(|e| format!("{e:#}")))
         });
     }
 
     fn start_install(&mut self, app: AppInfo) {
-        self.spawn(&format!("Installiere {} …", app.name), move |progress| {
+        self.spawn(&crate::tf!("Installiere {} …", app.name), move |progress| {
             Msg::Installed(install::install(&app, progress).map_err(|e| format!("{e:#}")))
         });
     }
@@ -411,11 +428,11 @@ impl WinMacApp {
 
     fn start_update(&mut self, u: update::Update) {
         self.update = UpdateState::Installing;
-        self.spawn(&format!("Lade WinMac {} …", u.version), move |progress| Msg::Updated(update::install(&u, progress).map_err(|e| format!("{e:#}"))));
+        self.spawn(&crate::tf!("Lade WinMac {} …", u.version), move |progress| Msg::Updated(update::install(&u, progress).map_err(|e| format!("{e:#}"))));
     }
 
     fn start_official(&mut self, asset: oss::WindowsAsset) {
-        self.spawn(&format!("Lade {} …", asset.name), move |progress| {
+        self.spawn(&crate::tf!("Lade {} …", asset.name), move |progress| {
             let r = oss::download(&asset, &install::cache_dir().join("installer"), progress).and_then(|p| oss::launch_installer(&p));
             Msg::Official(r.map(|()| asset.name.clone()).map_err(|e| format!("{e:#}")))
         });
@@ -455,7 +472,7 @@ impl WinMacApp {
                     self.progress = None;
                     match r {
                         Ok(app) => {
-                            ctx.toast(Some(Icon::Check), format!("{} ist installiert – im Startmenü unter „WinMac“.", app.name));
+                            ctx.toast(Some(Icon::Check), crate::tf!("{} ist installiert – im Startmenü unter „WinMac“.", app.name));
                             self.installed = install::list_installed();
                         }
                         Err(e) => self.show_error(e),
@@ -473,7 +490,7 @@ impl WinMacApp {
                 Msg::UpdateFound(r) => {
                     self.update = match r {
                         Ok(Some(u)) => {
-                            ctx.toast(Some(Icon::Download), format!("WinMac {} ist da. Du findest es in den Einstellungen.", u.version));
+                            ctx.toast(Some(Icon::Download), crate::tf!("WinMac {} ist da. Du findest es in den Einstellungen.", u.version));
                             UpdateState::Found(u)
                         }
                         Ok(None) => UpdateState::UpToDate,
@@ -500,7 +517,7 @@ impl WinMacApp {
                     self.busy = None;
                     self.progress = None;
                     match r {
-                        Ok(name) => ctx.toast(Some(Icon::Check), format!("{name} wurde gestartet.")),
+                        Ok(name) => ctx.toast(Some(Icon::Check), crate::tf!("{} wurde gestartet.", name)),
                         Err(e) => self.show_error(e),
                     }
                 }
@@ -533,9 +550,9 @@ impl WinMacApp {
 
     fn pick_file(&mut self) {
         if let Some(p) = rfd::FileDialog::new()
-            .set_title("Mac-App öffnen")
-            .add_filter("Mac-Abbilder", &["dmg", "zip", "pkg", "app", "tar", "gz", "xip"])
-            .add_filter("Alle Dateien", &["*"])
+            .set_title(tr("Mac-App öffnen"))
+            .add_filter(tr("Mac-Abbilder"), &["dmg", "zip", "pkg", "app", "tar", "gz", "xip"])
+            .add_filter(tr("Alle Dateien"), &["*"])
             .pick_file()
         {
             self.open_path(p);
@@ -547,7 +564,7 @@ impl WinMacApp {
             Ok(path) => {
                 self.dmg_assoc = install::is_dmg_associated();
                 self.self_installed = true;
-                ctx.toast(Some(Icon::Check), "WinMac ist installiert – Startmenü, „Apps“ und .dmg-Doppelklick.");
+                ctx.toast(Some(Icon::Check), tr("WinMac ist installiert – Startmenü, „Apps“ und .dmg-Doppelklick."));
                 if !install::is_running_installed() {
                     let _ = std::process::Command::new(&path).spawn();
                     ctx.host_commands.push(HostCommand::Close);
@@ -714,11 +731,11 @@ fn kv(ui: &mut Ui, k: &str, v: &str) {
 fn human_size(b: u64) -> String {
     let b = b as f64;
     if b >= 1e9 {
-        format!("{:.1} GB", b / 1e9)
+        crate::tf!("{} GB", format!("{:.1}", b / 1e9))
     } else if b >= 1e6 {
-        format!("{:.0} MB", b / 1e6)
+        crate::tf!("{} MB", format!("{:.0}", b / 1e6))
     } else {
-        format!("{:.0} KB", b / 1e3)
+        crate::tf!("{} KB", format!("{:.0}", b / 1e3))
     }
 }
 
@@ -733,22 +750,22 @@ fn arm_only(app: &AppInfo) -> bool {
 
 fn explain(app: &AppInfo) -> String {
     if arm_only(app) {
-        return "Diese App gibt es nur für Apple-Chips (arm64), eine Intel-Fassung ist nicht enthalten. WinMac installiert sie und führt sie mit dem eingebauten ARM64-Emulator der WinMac-Runtime aus. Das ist langsamer als bei Intel-Apps, und bei großen Apps fehlt noch manches – beim Start sagt WinMac genau, was.".into();
+        return tr("Diese App gibt es nur für Apple-Chips (arm64), eine Intel-Fassung ist nicht enthalten. WinMac installiert sie und führt sie mit dem eingebauten ARM64-Emulator der WinMac-Runtime aus. Das ist langsamer als bei Intel-Apps, und bei großen Apps fehlt noch manches – beim Start sagt WinMac genau, was.").into();
     }
     match &app.kind {
-        AppKind::Electron { has_native_modules: false, version, .. } => format!(
+        AppKind::Electron { has_native_modules: false, version, .. } => crate::tf!(
             "Diese App basiert auf Electron{}. WinMac lädt die passende offizielle Windows-Runtime von GitHub (Prüfsumme wird kontrolliert) und verpackt den App-Code neu – danach läuft sie wie ein normales Windows-Programm.",
             version.as_ref().map(|v| format!(" {v}")).unwrap_or_default()
         ),
-        AppKind::Electron { .. } => "Electron-App mit nativen macOS-Modulen. Die Oberfläche läuft meist, einzelne Funktionen können fehlen. Gibt es eine offizielle Windows-Version, ist die die bessere Wahl.".into(),
-        AppKind::Java { .. } => "Java-App: Der Programmcode ist plattformunabhängig und läuft mit einer Java-Runtime unter Windows. WinMac legt dafür eine Verknüpfung an.".into(),
-        AppKind::WineWrapped { .. } => "Dieses Paket ist eigentlich ein Windows-Programm, das auf dem Mac mit Wine lief. WinMac holt die enthaltene Windows-EXE heraus und installiert sie direkt.".into(),
-        AppKind::Unity => "Unity-Spiel: Die Engine ist macOS-spezifisch. Hol dir die Windows-Version (z. B. bei Steam, itch.io oder beim Entwickler).".into(),
-        AppKind::PyBrain { .. } => "Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein Python-Programm. WinMac installiert dafür Python von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert) und zeigt die App in einem eigenen WinMac-Fenster.".into(),
-        AppKind::CoreApp { .. } if crate::coreapp::has_own_window(app) => "Python-App mit plattformübergreifender Oberfläche: WinMac installiert Python für Windows von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert). Die App öffnet danach ihr Original-Fenster.".into(),
-        AppKind::CoreApp { lang } => format!("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein {}-Programm. WinMac installiert den Kern für Windows und startet ihn in einem eigenen WinMac-Fenster.", lang.label()),
-        AppKind::Python => "Python-App (py2app): Enthält macOS-spezifische Bibliotheken und läuft daher nicht direkt. Viele Python-Tools gibt es auch für Windows.".into(),
-        AppKind::Native => "Native macOS-App: WinMac installiert sie und startet sie mit der eigenen WinMac-Runtime. Viele Apps mit AppKit- oder SwiftUI-Oberfläche laufen schon, bei anderen fehlt noch etwas – beim Start sagt WinMac genau, was. Am besten läuft die Windows-Version, viele Apps gibt es für beide Systeme.".into(),
+        AppKind::Electron { .. } => tr("Electron-App mit nativen macOS-Modulen. Die Oberfläche läuft meist, einzelne Funktionen können fehlen. Gibt es eine offizielle Windows-Version, ist die die bessere Wahl.").into(),
+        AppKind::Java { .. } => tr("Java-App: Der Programmcode ist plattformunabhängig und läuft mit einer Java-Runtime unter Windows. WinMac legt dafür eine Verknüpfung an.").into(),
+        AppKind::WineWrapped { .. } => tr("Dieses Paket ist eigentlich ein Windows-Programm, das auf dem Mac mit Wine lief. WinMac holt die enthaltene Windows-EXE heraus und installiert sie direkt.").into(),
+        AppKind::Unity => tr("Unity-Spiel: Die Engine ist macOS-spezifisch. Hol dir die Windows-Version (z. B. bei Steam, itch.io oder beim Entwickler).").into(),
+        AppKind::PyBrain { .. } => tr("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein Python-Programm. WinMac installiert dafür Python von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert) und zeigt die App in einem eigenen WinMac-Fenster.").into(),
+        AppKind::CoreApp { .. } if crate::coreapp::has_own_window(app) => tr("Python-App mit plattformübergreifender Oberfläche: WinMac installiert Python für Windows von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert). Die App öffnet danach ihr Original-Fenster.").into(),
+        AppKind::CoreApp { lang } => crate::tf!("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein {}-Programm. WinMac installiert den Kern für Windows und startet ihn in einem eigenen WinMac-Fenster.", lang.label()),
+        AppKind::Python => tr("Python-App (py2app): Enthält macOS-spezifische Bibliotheken und läuft daher nicht direkt. Viele Python-Tools gibt es auch für Windows.").into(),
+        AppKind::Native => tr("Native macOS-App: WinMac installiert sie und startet sie mit der eigenen WinMac-Runtime. Viele Apps mit AppKit- oder SwiftUI-Oberfläche laufen schon, bei anderen fehlt noch etwas – beim Start sagt WinMac genau, was. Am besten läuft die Windows-Version, viele Apps gibt es für beide Systeme.").into(),
     }
 }
 
@@ -824,18 +841,18 @@ impl WinMacApp {
         let tc = ui.surface.text_color();
         ui.space(26.0);
         ui.styled_text("WinMac", TextStyle::new(22.0).weight(Weight::Bold), tc);
-        ui.caption("Mac-Apps unter Windows");
+        ui.caption(tr("Mac-Apps unter Windows"));
         ui.space(14.0);
         let lib = if self.installed.is_empty() {
-            "Bibliothek".to_string()
+            tr("Bibliothek").to_string()
         } else {
-            format!("Bibliothek  ·  {}", self.installed.len())
+            crate::tf!("Bibliothek  ·  {}", self.installed.len())
         };
         let before = self.page;
         nav_list(
             ui,
             &mut self.page,
-            &[(Icon::Download, "Öffnen"), (Icon::Grid, lib.as_str()), (Icon::Star, "Entdecken"), (Icon::Share, "AirDrop"), (Icon::Gear, "Einstellungen")],
+            &[(Icon::Download, tr("Öffnen")), (Icon::Grid, lib.as_str()), (Icon::Star, tr("Entdecken")), (Icon::Share, "AirDrop"), (Icon::Gear, tr("Einstellungen"))],
         );
         if self.page != before && self.page == PAGE_LIBRARY {
             self.installed = install::list_installed();
@@ -867,10 +884,10 @@ impl WinMacApp {
                     match self.progress {
                         Some(f) => {
                             ui.add(ProgressBar::new(f).height(6.0));
-                            ui.caption(&format!("{:.0} %", f * 100.0));
+                            ui.caption(&crate::tf!("{} %", format!("{:.0}", f * 100.0)));
                         }
                         None => {
-                            ui.caption("Das kann bei großen Abbildern einen Moment dauern.");
+                            ui.caption(tr("Das kann bei großen Abbildern einen Moment dauern."));
                         }
                     }
                 });
@@ -879,8 +896,8 @@ impl WinMacApp {
         }
 
         if self.opened.is_none() {
-            ui.heading("Mac-App öffnen");
-            ui.secondary("Zieh eine .dmg-, .zip- oder .pkg-Datei ins Fenster. WinMac zeigt dir, was drin ist und ob es unter Windows laufen kann.");
+            ui.heading(tr("Mac-App öffnen"));
+            ui.secondary(tr("Zieh eine .dmg-, .zip- oder .pkg-Datei ins Fenster. WinMac zeigt dir, was drin ist und ob es unter Windows laufen kann."));
             ui.space(8.0);
 
             if !self.self_installed {
@@ -890,11 +907,11 @@ impl WinMacApp {
                         let accent = ui.ctx.theme.accent;
                         ui.painter().icon(r.center(), 22.0, Icon::Info, accent);
                         ui.vertical(420.0, |ui| {
-                            ui.strong("WinMac ist noch nicht installiert");
-                            ui.caption("Dann erscheint es im Startmenü und öffnet DMGs per Doppelklick.");
+                            ui.strong(tr("WinMac ist noch nicht installiert"));
+                            ui.caption(tr("Dann erscheint es im Startmenü und öffnet DMGs per Doppelklick."));
                         });
                         ui.horizontal_right(|ui| {
-                            if ui.add(Button::new("WinMac installieren").icon(Icon::Download).prominent()).clicked() {
+                            if ui.add(Button::new(tr("WinMac installieren")).icon(Icon::Download).prominent()).clicked() {
                                 self.do_install_self(ui.ctx);
                             }
                         });
@@ -910,28 +927,30 @@ impl WinMacApp {
                 let col = ui.surface.secondary_color();
                 ui.painter().icon(r.center(), 54.0, Icon::Download, col);
                 let tc = ui.surface.text_color();
-                ui.styled_text("DMG hierher ziehen", TextStyle::new(21.0).weight(Weight::Semibold), tc);
-                ui.secondary("oder");
-                if ui.add(Button::new("Datei auswählen …").icon(Icon::Folder).prominent().large()).clicked() {
+                ui.styled_text(tr("DMG hierher ziehen"), TextStyle::new(21.0).weight(Weight::Semibold), tc);
+                ui.secondary(tr("oder"));
+                if ui.add(Button::new(tr("Datei auswählen …")).icon(Icon::Folder).prominent().large()).clicked() {
                     self.pick_file();
                 }
                 ui.space(4.0);
-                ui.caption("DMGs mit HFS+ und APFS liest WinMac selbst – ohne Zusatzprogramme.");
+                ui.caption(tr("DMGs mit HFS+ und APFS liest WinMac selbst – ohne Zusatzprogramme."));
                 ui.space(20.0);
             });
 
-            section(ui, "Was WinMac kann", |ui| {
+            section(ui, tr("Was WinMac kann"), |ui| {
                 let rows = [
-                    (GREEN, "Electron-Apps", "werden mit der offiziellen Windows-Runtime neu verpackt und installiert."),
-                    (GREEN, "Java-Apps", "laufen mit einer installierten Java-Runtime (z. B. OpenJDK)."),
-                    (GREEN, "Wine-Pakete", "enthalten eine echte Windows-EXE – die wird direkt installiert."),
-                    (ORANGE, "Native Mac-Apps", "(Swift, SwiftUI, Cocoa; Intel und Apple-Chips) laufen in der WinMac-Runtime, einfachere gut, grosse nur teilweise."),
-                    (RED, "Was nicht geht", "Spiele mit Metal, Chromium-Browser und sehr grosse Programme. Dafür sucht WinMac die Windows-Version."),
+                    (GREEN, tr("Electron-Apps"), tr("werden mit der offiziellen Windows-Runtime neu verpackt und installiert.")),
+                    (GREEN, tr("Java-Apps"), tr("laufen mit einer installierten Java-Runtime (z. B. OpenJDK).")),
+                    (GREEN, tr("Wine-Pakete"), tr("enthalten eine echte Windows-EXE – die wird direkt installiert.")),
+                    (ORANGE, tr("Native Mac-Apps"), tr("(Swift, SwiftUI, Cocoa; Intel und Apple-Chips) laufen in der WinMac-Runtime, einfachere gut, grosse nur teilweise.")),
+                    (RED, tr("Was nicht geht"), tr("Spiele mit Metal, Chromium-Browser und sehr grosse Programme. Dafür sucht WinMac die Windows-Version.")),
                 ];
                 for (c, t, d) in rows {
                     ui.horizontal(|ui| {
-                        ui.vertical(150.0, |ui| badge(ui, t, c));
-                        ui.secondary(d);
+                        ui.vertical(190.0, |ui| badge(ui, t, c));
+                        // in its own column, so that a long line wraps instead of running out of the card
+                        let w = ui.available_width();
+                        ui.vertical(w, |ui| ui.secondary(d));
                     });
                 }
             });
@@ -945,8 +964,8 @@ impl WinMacApp {
         ui.horizontal(|ui| {
             ui.heading(&src_name);
             ui.horizontal_right(|ui| {
-                pick = ui.add(Button::new("Andere Datei").icon(Icon::Folder)).clicked();
-                close = ui.add(Button::new("Schließen").icon(Icon::Close)).clicked();
+                pick = ui.add(Button::new(tr("Andere Datei")).icon(Icon::Folder)).clicked();
+                close = ui.add(Button::new(tr("Schließen")).icon(Icon::Close)).clicked();
             });
         });
         if close {
@@ -962,9 +981,9 @@ impl WinMacApp {
         }
 
         if opened.apps.is_empty() {
-            section(ui, "Keine App gefunden", |ui| {
-                ui.label("In diesem Abbild wurde kein .app-Bundle gefunden. Du kannst dir den Inhalt trotzdem ansehen.");
-                if ui.add(Button::new("Inhalt im Explorer öffnen").icon(Icon::Folder)).clicked() {
+            section(ui, tr("Keine App gefunden"), |ui| {
+                ui.label(tr("In diesem Abbild wurde kein .app-Bundle gefunden. Du kannst dir den Inhalt trotzdem ansehen."));
+                if ui.add(Button::new(tr("Inhalt im Explorer öffnen")).icon(Icon::Folder)).clicked() {
                     open_in_explorer(&opened.extract_dir);
                 }
             });
@@ -1012,7 +1031,7 @@ impl WinMacApp {
                     ui.styled_text(&app.name, TextStyle::new(28.0).weight(Weight::Bold), tc);
                     let mut sub = Vec::new();
                     if let Some(v) = &app.version {
-                        sub.push(format!("Version {v}"));
+                        sub.push(crate::tf!("Version {}", v));
                     }
                     if let Some(b) = &app.bundle_id {
                         sub.push(b.clone());
@@ -1020,11 +1039,11 @@ impl WinMacApp {
                     ui.secondary(&sub.join("  ·  "));
                     ui.horizontal(|ui| {
                         let (txt, col) = match support {
-                            Support::Installable => ("Installierbar", GREEN),
-                            Support::Experimental => ("Experimentell", ORANGE),
-                            Support::Runtime if arm_only(app) => ("WinMac-Runtime mit ARM64-Emulator (experimentell)", ORANGE),
-                            Support::Runtime => ("WinMac-Runtime (experimentell)", ORANGE),
-                            Support::Unsupported => ("Läuft nicht unter Windows", RED),
+                            Support::Installable => (tr("Installierbar"), GREEN),
+                            Support::Experimental => (tr("Experimentell"), ORANGE),
+                            Support::Runtime if arm_only(app) => (tr("WinMac-Runtime mit ARM64-Emulator (experimentell)"), ORANGE),
+                            Support::Runtime => (tr("WinMac-Runtime (experimentell)"), ORANGE),
+                            Support::Unsupported => (tr("Läuft nicht unter Windows"), RED),
                         };
                         badge(ui, txt, col);
                         let accent = ui.ctx.theme.accent;
@@ -1042,8 +1061,8 @@ impl WinMacApp {
             let needs_version = matches!(&app.kind, AppKind::Electron { version: None, .. });
             if needs_version {
                 ui.horizontal(|ui| {
-                    colored(ui, "Electron-Version nicht erkannt:", ORANGE);
-                    ui.add(TextEdit::new(&mut self.electron_override).hint("z. B. 33.2.1").width(140.0));
+                    colored(ui, tr("Electron-Version nicht erkannt:"), ORANGE);
+                    ui.add(TextEdit::new(&mut self.electron_override).hint(tr("z. B. 33.2.1")).width(140.0));
                 });
             }
             let override_ok = {
@@ -1056,9 +1075,9 @@ impl WinMacApp {
             ui.horizontal(|ui| {
                 if support != Support::Unsupported {
                     let label = match support {
-                        Support::Experimental if !matches!(app.kind, AppKind::CoreApp { .. }) => "Trotzdem installieren",
-                        Support::Runtime => "Mit WinMac-Runtime installieren",
-                        _ => "Installieren",
+                        Support::Experimental if !matches!(app.kind, AppKind::CoreApp { .. }) => tr("Trotzdem installieren"),
+                        Support::Runtime => tr("Mit WinMac-Runtime installieren"),
+                        _ => tr("Installieren"),
                     };
                     let enabled = !busy && (!needs_version || override_ok);
                     let clicked = ui.add_enabled(enabled, |ui| {
@@ -1076,7 +1095,7 @@ impl WinMacApp {
                     }
                 }
                 if self.winget_ok {
-                    let mut b = Button::new("Windows-Version suchen").icon(Icon::Search);
+                    let mut b = Button::new(tr("Windows-Version suchen")).icon(Icon::Search);
                     if matches!(support, Support::Unsupported | Support::Runtime) {
                         b = b.prominent();
                     }
@@ -1085,12 +1104,12 @@ impl WinMacApp {
                         self.start_oss(app);
                     }
                 }
-                if ui.add(Button::new("Im Web suchen").icon(Icon::Link)).clicked() {
+                if ui.add(Button::new(tr("Im Web suchen")).icon(Icon::Link)).clicked() {
                     ui.ctx.host_commands.push(HostCommand::OpenUrl(winget::web_search_url(&app.name)));
                 }
             });
             ui.horizontal(|ui| {
-                if ui.add(Button::new("Inhalt").icon(Icon::Folder)).clicked() {
+                if ui.add(Button::new(tr("Inhalt")).icon(Icon::Folder)).clicked() {
                     open_in_explorer(&app.bundle_path);
                 }
                 if ui.add(Button::new("Info.plist").icon(Icon::Layers).selected(self.show_plist)).clicked() {
@@ -1104,8 +1123,8 @@ impl WinMacApp {
         // What the bundle consists of and which parts run on Windows.
         if !app.runtimes.is_empty() {
             let d = coreapp::describe(app);
-            section(ui, "Was WinMac gefunden hat", |ui| {
-                for (title, items, color) in [("Gefunden", &d.found, Color::BLUE), ("Läuft unter Windows", &d.runs, GREEN), ("Läuft nicht", &d.not_runs, ORANGE)] {
+            section(ui, tr("Was WinMac gefunden hat"), |ui| {
+                for (title, items, color) in [(tr("Gefunden"), &d.found, Color::BLUE), (tr("Läuft unter Windows"), &d.runs, GREEN), (tr("Läuft nicht"), &d.not_runs, ORANGE)] {
                     if !items.is_empty() {
                         colored(ui, title, color);
                         for i in items {
@@ -1120,17 +1139,17 @@ impl WinMacApp {
         let loading = self.winget_loading.as_deref() == Some(app.name.as_str());
         if loading || self.winget_results.contains_key(&app.name) {
             let results = self.winget_results.get(&app.name).cloned();
-            section(ui, "Windows-Versionen (winget)", |ui| {
+            section(ui, tr("Windows-Versionen (winget)"), |ui| {
                 if loading {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.secondary("Suche …");
+                        ui.secondary(tr("Suche …"));
                     });
                     return;
                 }
                 match results {
                     Some(Ok(list)) if list.is_empty() => {
-                        ui.secondary("Keine passende Windows-Version in winget gefunden. Versuch „Im Web suchen“.");
+                        ui.secondary(tr("Keine passende Windows-Version in winget gefunden. Versuch „Im Web suchen“."));
                     }
                     Some(Ok(list)) => {
                         for p in list {
@@ -1140,9 +1159,9 @@ impl WinMacApp {
                                     ui.caption(&format!("{}  ·  {}", p.id, p.version));
                                 });
                                 ui.horizontal_right(|ui| {
-                                    if ui.add(Button::new("Installieren").icon(Icon::Download)).clicked() {
+                                    if ui.add(Button::new(tr("Installieren")).icon(Icon::Download)).clicked() {
                                         match winget::install_interactive(&p.id) {
-                                            Ok(()) => ui.ctx.toast(Some(Icon::Download), format!("winget installiert {} in einem eigenen Fenster.", p.name)),
+                                            Ok(()) => ui.ctx.toast(Some(Icon::Download), crate::tf!("winget installiert {} in einem eigenen Fenster.", p.name)),
                                             Err(e) => ui.ctx.toast(Some(Icon::Warning), format!("{e:#}")),
                                         }
                                     }
@@ -1157,29 +1176,29 @@ impl WinMacApp {
             });
         }
 
-        section(ui, "Details", |ui| {
-            kv(ui, "Typ", app.kind.label());
-            kv(ui, "Größe", &human_size(app.size_bytes));
+        section(ui, tr("Details"), |ui| {
+            kv(ui, tr("Typ"), app.kind.label());
+            kv(ui, tr("Größe"), &human_size(app.size_bytes));
             if let Some(m) = &app.min_macos {
-                kv(ui, "Benötigt macOS", &format!("{m} oder neuer"));
+                kv(ui, tr("Benötigt macOS"), &crate::tf!("{} oder neuer", m));
             }
             if !app.archs.is_empty() {
-                kv(ui, "Architektur", &app.archs.iter().map(|a| a.label()).collect::<Vec<_>>().join(", "));
+                kv(ui, tr("Architektur"), &app.archs.iter().map(|a| a.label()).collect::<Vec<_>>().join(tr(", ")));
             }
             match &app.kind {
-                AppKind::Electron { version, .. } => kv(ui, "Electron", version.as_deref().unwrap_or("unbekannt")),
-                AppKind::Java { main_class: Some(c), .. } => kv(ui, "Main-Klasse", c),
+                AppKind::Electron { version, .. } => kv(ui, "Electron", version.as_deref().unwrap_or(tr("unbekannt"))),
+                AppKind::Java { main_class: Some(c), .. } => kv(ui, tr("Main-Klasse"), c),
                 AppKind::WineWrapped { exes } => {
                     if let Some(e) = exes.first() {
-                        kv(ui, "Windows-EXE", &e.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
+                        kv(ui, tr("Windows-EXE"), &e.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
                     }
                 }
                 _ => {}
             }
             if let Some(c) = &app.copyright {
-                kv(ui, "Copyright", c);
+                kv(ui, tr("Copyright"), c);
             }
-            kv(ui, "Entpackt nach", &opened.extract_dir.display().to_string());
+            kv(ui, tr("Entpackt nach"), &opened.extract_dir.display().to_string());
         });
 
         if self.show_plist {
@@ -1198,23 +1217,23 @@ impl WinMacApp {
         let Some(repo) = oss::find_repo(app) else { return };
         let Some(state) = self.oss_results.get(&repo).cloned() else { return };
         let busy = self.busy.is_some();
-        section(ui, "Windows-Version auf GitHub", |ui| match state {
+        section(ui, tr("Windows-Version auf GitHub"), |ui| match state {
             None => ui.horizontal(|ui| {
                 ui.spinner();
-                ui.secondary(&format!("Suche auf GitHub ({repo}) …"));
+                ui.secondary(&crate::tf!("Suche auf GitHub ({}) …", repo));
             }),
             Some(Err(e)) => colored(ui, &e, RED),
             Some(Ok(None)) => {
-                ui.secondary(&format!("Das Projekt {repo} bietet auf GitHub keine Windows-Version an."));
+                ui.secondary(&crate::tf!("Das Projekt {} bietet auf GitHub keine Windows-Version an.", repo));
             }
             Some(Ok(Some(a))) => {
-                ui.strong(&format!("Windows-Version gefunden: {} ({})", a.name, human_size(a.size)));
-                ui.caption(&format!("Von github.com/{}  ·  {}. WinMac kennt das Projekt nur aus den Angaben in der App. Prüfe, ob es das richtige ist, bevor du installierst.", a.repo, a.tag));
+                ui.strong(&crate::tf!("Windows-Version gefunden: {} ({})", a.name, human_size(a.size)));
+                ui.caption(&crate::tf!("Von github.com/{}  ·  {}. WinMac kennt das Projekt nur aus den Angaben in der App. Prüfe, ob es das richtige ist, bevor du installierst.", a.repo, a.tag));
                 ui.horizontal(|ui| {
-                    if a.is_installer() && ui.add_enabled(!busy, |ui| ui.add(Button::new("Herunterladen und installieren").icon(Icon::Download).prominent()).clicked()) {
+                    if a.is_installer() && ui.add_enabled(!busy, |ui| ui.add(Button::new(tr("Herunterladen und installieren")).icon(Icon::Download).prominent()).clicked()) {
                         self.start_official(a.clone());
                     }
-                    if ui.add(Button::new("Release-Seite öffnen").icon(Icon::Link)).clicked() {
+                    if ui.add(Button::new(tr("Release-Seite öffnen")).icon(Icon::Link)).clicked() {
                         ui.ctx.host_commands.push(HostCommand::OpenUrl(a.page.clone()));
                     }
                 });
@@ -1225,8 +1244,8 @@ impl WinMacApp {
     // ---- Library ----------------------------------------------------------
 
     fn page_library(&mut self, ui: &mut Ui) {
-        ui.heading("Bibliothek");
-        ui.secondary("Mit WinMac installierte Apps. Sie stehen auch im Startmenü unter „WinMac“ und in den Windows-Einstellungen unter „Apps“.");
+        ui.heading(tr("Bibliothek"));
+        ui.secondary(tr("Mit WinMac installierte Apps. Sie stehen auch im Startmenü unter „WinMac“ und in den Windows-Einstellungen unter „Apps“."));
         ui.space(6.0);
 
         if self.installed.is_empty() {
@@ -1236,9 +1255,9 @@ impl WinMacApp {
                 let r = ui.allocate(vec2(48.0, 48.0));
                 let col = ui.surface.secondary_color();
                 ui.painter().icon(r.center(), 40.0, Icon::Grid, col);
-                ui.subheading("Noch keine Apps installiert");
-                ui.secondary("Öffne eine DMG, um loszulegen.");
-                if ui.add(Button::new("DMG öffnen").icon(Icon::Download).prominent()).clicked() {
+                ui.subheading(tr("Noch keine Apps installiert"));
+                ui.secondary(tr("Öffne eine DMG, um loszulegen."));
+                if ui.add(Button::new(tr("DMG öffnen")).icon(Icon::Download).prominent()).clicked() {
                     self.page = PAGE_OPEN;
                     ui.ctx.request_relayout();
                 }
@@ -1266,19 +1285,19 @@ impl WinMacApp {
                         ui.strong(&app.name);
                         let mut sub = vec![app.kind.clone()];
                         if let Some(v) = &app.version {
-                            sub.insert(0, format!("Version {v}"));
+                            sub.insert(0, crate::tf!("Version {}", v));
                         }
                         ui.caption(&sub.join("  ·  "));
                     });
                     ui.horizontal_right(|ui| {
-                        if ui.add(Button::new("Entfernen").icon(Icon::Trash).tinted(RED)).clicked() {
+                        if ui.add(Button::new(tr("Entfernen")).icon(Icon::Trash).tinted(RED)).clicked() {
                             self.confirm_uninstall = Some(app.id.clone());
                             self.confirm_open = true;
                         }
-                        if ui.icon_button(Icon::Folder).on_hover_text(ui, "Ordner öffnen").clicked() {
+                        if ui.icon_button(Icon::Folder).on_hover_text(ui, tr("Ordner öffnen")).clicked() {
                             open_in_explorer(&app.install_dir);
                         }
-                        if ui.add(Button::new("Starten").icon(Icon::Play).prominent()).clicked() {
+                        if ui.add(Button::new(tr("Starten")).icon(Icon::Play).prominent()).clicked() {
                             if let Err(e) = install::launch(&app) {
                                 ui.ctx.toast(Some(Icon::Warning), format!("{e:#}"));
                             }
@@ -1292,18 +1311,18 @@ impl WinMacApp {
     // ---- Settings ---------------------------------------------------------
 
     fn page_settings(&mut self, ui: &mut Ui) {
-        ui.heading("Einstellungen");
+        ui.heading(tr("Einstellungen"));
         ui.space(6.0);
         let before = self.settings.clone();
 
-        section(ui, "WinMac auf diesem PC", |ui| {
-            let title = if self.self_installed { "Installiert" } else { "Nicht installiert (portable Version)" };
+        section(ui, tr("WinMac auf diesem PC"), |ui| {
+            let title = if self.self_installed { tr("Installiert") } else { tr("Nicht installiert (portable Version)") };
             SettingsRow::new(title).icon(Icon::Window, if self.self_installed { GREEN } else { ORANGE }).show(ui, |ui| {
                 if !self.self_installed {
-                    if ui.add(Button::new("Installieren").icon(Icon::Download).prominent()).clicked() {
+                    if ui.add(Button::new(tr("Installieren")).icon(Icon::Download).prominent()).clicked() {
                         self.do_install_self(ui.ctx);
                     }
-                } else if ui.add(Button::new("Deinstallieren …").icon(Icon::Trash).tinted(RED)).clicked() {
+                } else if ui.add(Button::new(tr("Deinstallieren …")).icon(Icon::Trash).tinted(RED)).clicked() {
                     if let Ok(exe) = std::env::current_exe() {
                         let _ = std::process::Command::new(exe).arg("--uninstall-self").spawn();
                         ui.ctx.host_commands.push(HostCommand::Close);
@@ -1314,56 +1333,56 @@ impl WinMacApp {
                 ui.caption(&install::self_install_dir().display().to_string());
             }
             let apps_dir = self.apps_dir.clone();
-            SettingsRow::new("Installierte Mac-Apps").icon(Icon::Folder, Color::BLUE).show(ui, |ui| {
-                if ui.add(Button::new("Ordner öffnen").icon(Icon::Folder)).clicked() {
+            SettingsRow::new(tr("Installierte Mac-Apps")).icon(Icon::Folder, Color::BLUE).show(ui, |ui| {
+                if ui.add(Button::new(tr("Ordner öffnen")).icon(Icon::Folder)).clicked() {
                     open_in_explorer(&apps_dir);
                 }
             });
-            ui.caption(&apps_dir.display().to_string());
+            ui.caption(&shown_path(&apps_dir));
         });
 
-        section(ui, "Updates", |ui| {
+        section(ui, tr("Updates"), |ui| {
             let (mut check, mut get, mut restart) = (false, None, None);
             SettingsRow::new(&format!("WinMac {}", env!("CARGO_PKG_VERSION"))).icon(Icon::Download, GREEN).show(ui, |ui| match &self.update {
                 UpdateState::Checking => {
                     ui.add(Spinner::new().size(16.0));
                 }
-                UpdateState::Installing => badge(ui, "Lädt …", ORANGE),
+                UpdateState::Installing => badge(ui, tr("Lädt …"), ORANGE),
                 UpdateState::Found(u) => {
-                    if ui.add(Button::new(&format!("Version {} installieren", u.version)).icon(Icon::Download).prominent()).clicked() {
+                    if ui.add(Button::new(&crate::tf!("Version {} installieren", u.version)).icon(Icon::Download).prominent()).clicked() {
                         get = Some(u.clone());
                     }
                 }
                 UpdateState::Ready(exe) => {
-                    if ui.add(Button::new("Neu starten").prominent()).clicked() {
+                    if ui.add(Button::new(tr("Neu starten")).prominent()).clicked() {
                         restart = Some(exe.clone());
                     }
                 }
                 _ => {
-                    if ui.add(Button::new("Jetzt suchen")).clicked() {
+                    if ui.add(Button::new(tr("Jetzt suchen"))).clicked() {
                         check = true;
                     }
                 }
             });
             match &self.update {
                 UpdateState::UpToDate => {
-                    ui.caption("WinMac ist aktuell.");
+                    ui.caption(tr("WinMac ist aktuell."));
                 }
                 UpdateState::Found(u) => {
-                    ui.caption(&format!("Neu: {} ({}). WinMac prüft die Datei vor dem Einsetzen gegen die Prüfsumme von GitHub.", u.page, human_size(u.size)));
+                    ui.caption(&crate::tf!("Neu: {} ({}). WinMac prüft die Datei vor dem Einsetzen gegen die Prüfsumme von GitHub.", u.page, human_size(u.size)));
                 }
                 UpdateState::Ready(_) => {
-                    ui.caption("Die neue Version ist eingesetzt und läuft nach dem Neustart.");
+                    ui.caption(tr("Die neue Version ist eingesetzt und läuft nach dem Neustart."));
                 }
                 UpdateState::Failed(e) => {
-                    ui.caption(&format!("Update fehlgeschlagen: {e}"));
+                    ui.caption(&crate::tf!("Update fehlgeschlagen: {}", e));
                 }
                 _ => {}
             }
-            SettingsRow::new("Einmal am Tag nach Updates suchen").icon(Icon::Search, Color::TEAL).show(ui, |ui| {
+            SettingsRow::new(tr("Einmal am Tag nach Updates suchen")).icon(Icon::Search, Color::TEAL).show(ui, |ui| {
                 ui.add(Toggle::new(&mut self.settings.auto_update));
             });
-            ui.caption(&format!("WinMac fragt dafür nur die öffentliche Seite github.com/{} ab und sendet nichts über dich oder diesen PC.", update::REPO));
+            ui.caption(&crate::tf!("WinMac fragt dafür nur die öffentliche Seite github.com/{} ab und sendet nichts über dich oder diesen PC.", update::REPO));
             if check {
                 self.start_update_check();
             } else if let Some(u) = get {
@@ -1374,10 +1393,10 @@ impl WinMacApp {
             }
         });
 
-        section(ui, "Dock und Launchpad", |ui| {
+        section(ui, tr("Dock und Launchpad"), |ui| {
             let was = dock_page::running();
             let mut on = was;
-            SettingsRow::new("Dock anzeigen").icon(Icon::Grid, Color::BLUE).show(ui, |ui| {
+            SettingsRow::new(tr("Dock anzeigen")).icon(Icon::Grid, Color::BLUE).show(ui, |ui| {
                 ui.add(Toggle::new(&mut on));
             });
             if on != was {
@@ -1386,16 +1405,28 @@ impl WinMacApp {
             }
             let auto = dock_page::autostart();
             let mut a = auto;
-            SettingsRow::new("Dock mit Windows starten").icon(Icon::Window, Color::INDIGO).show(ui, |ui| {
+            SettingsRow::new(tr("Dock mit Windows starten")).icon(Icon::Window, Color::INDIGO).show(ui, |ui| {
                 ui.add(Toggle::new(&mut a));
             });
             if a != auto {
                 dock_page::set_autostart(a);
             }
-            ui.caption("Das Dock zeigt deine installierten Mac-Apps unten am Bildschirm. Sein erstes Symbol öffnet das Launchpad mit allen Apps und einer Suche.");
+            ui.caption(tr("Das Dock zeigt deine installierten Mac-Apps unten am Bildschirm. Sein erstes Symbol öffnet das Launchpad mit allen Apps und einer Suche."));
         });
 
-        section(ui, "Darstellung", |ui| {
+        section(ui, tr("Sprache"), |ui| {
+            let names: Vec<&str> = std::iter::once(crate::i18n::tr("System")).chain(crate::i18n::LANGS.iter().map(|l| l.1)).collect();
+            let was = if self.settings.language.is_empty() { 0 } else { crate::i18n::index_of(&self.settings.language) + 1 };
+            let mut idx = was;
+            ui.add(Segmented::new(&mut idx, &names).width(ui.available_width().min(720.0)));
+            if idx != was {
+                self.settings.language = if idx == 0 { String::new() } else { crate::i18n::LANGS[idx - 1].0.to_string() };
+                crate::i18n::set(&self.settings.language);
+                save_settings(&self.settings);
+            }
+        });
+
+        section(ui, tr("Darstellung"), |ui| {
             let mut idx = match self.settings.appearance {
                 Appearance::System => 0,
                 Appearance::Light => 1,
@@ -1403,26 +1434,26 @@ impl WinMacApp {
             };
             // The segmented control gets its own full-width line: inside a SettingsRow's trailing slot it
             // is clamped to last frame's width and never grows (labels overlapped).
-            SettingsRow::new("Erscheinungsbild").icon(Icon::Moon, Color::INDIGO).show(ui, |_| {});
-            ui.add(Segmented::new(&mut idx, &["System", "Hell", "Dunkel"]).width(ui.available_width().min(420.0)));
+            SettingsRow::new(tr("Erscheinungsbild")).icon(Icon::Moon, Color::INDIGO).show(ui, |_| {});
+            ui.add(Segmented::new(&mut idx, &[tr("System"), tr("Hell"), tr("Dunkel")]).width(ui.available_width().min(420.0)));
             ui.space(6.0);
             self.settings.appearance = match idx {
                 1 => Appearance::Light,
                 2 => Appearance::Dark,
                 _ => Appearance::System,
             };
-            SettingsRow::new("Glas-Tönung").icon(Icon::Drop, Color::TEAL).show(ui, |ui| {
+            SettingsRow::new(tr("Glas-Tönung")).icon(Icon::Drop, Color::TEAL).show(ui, |ui| {
                 let r = ui.add(Slider::new(&mut self.settings.glass_tint, 0.0..=1.0).width(220.0));
-                ui.ctx.access_label(r.id, "Glas-Tönung");
+                ui.ctx.access_label(r.id, tr("Glas-Tönung"));
             });
-            SettingsRow::new("Transparenz reduzieren").icon(Icon::Eye, Color::PURPLE).show(ui, |ui| {
+            SettingsRow::new(tr("Transparenz reduzieren")).icon(Icon::Eye, Color::PURPLE).show(ui, |ui| {
                 ui.add(Toggle::new(&mut self.settings.reduce_transparency));
             });
         });
 
-        section(ui, "Integration", |ui| {
+        section(ui, tr("Integration"), |ui| {
             let mut on = self.dmg_assoc;
-            SettingsRow::new("DMG-Dateien per Doppelklick öffnen").icon(Icon::Link, Color::BLUE).show(ui, |ui| {
+            SettingsRow::new(tr("DMG-Dateien per Doppelklick öffnen")).icon(Icon::Link, Color::BLUE).show(ui, |ui| {
                 ui.add(Toggle::new(&mut on));
             });
             if on != self.dmg_assoc {
@@ -1438,51 +1469,51 @@ impl WinMacApp {
             }
         });
 
-        section(ui, "Werkzeuge", |ui| {
+        section(ui, tr("Werkzeuge"), |ui| {
             let seven = self.seven_zip.clone();
             let wg = self.winget_ok;
-            SettingsRow::new("7-Zip (optional, für .pkg/.zip/.xip)").icon(Icon::Layers, Color::ORANGE).show(ui, |ui| match &seven {
-                Some(_) => badge(ui, "Gefunden", GREEN),
+            SettingsRow::new(tr("7-Zip (optional, für .pkg/.zip/.xip)")).icon(Icon::Layers, Color::ORANGE).show(ui, |ui| match &seven {
+                Some(_) => badge(ui, tr("Gefunden"), GREEN),
                 None => {
-                    if wg && ui.add(Button::new("Installieren").icon(Icon::Download).prominent()).clicked() {
+                    if wg && ui.add(Button::new(tr("Installieren")).icon(Icon::Download).prominent()).clicked() {
                         let _ = winget::install_interactive("7zip.7zip");
                     }
                 }
             });
-            SettingsRow::new("winget (Windows-Versionen)").icon(Icon::Search, Color::BLUE).show(ui, |ui| {
-                if wg { badge(ui, "Gefunden", GREEN) } else { badge(ui, "Fehlt", ORANGE) }
+            SettingsRow::new(tr("winget (Windows-Versionen)")).icon(Icon::Search, Color::BLUE).show(ui, |ui| {
+                if wg { badge(ui, tr("Gefunden"), GREEN) } else { badge(ui, tr("Fehlt"), ORANGE) }
             });
             let java = self.java.clone();
-            SettingsRow::new("Java (für Java-Apps)").icon(Icon::Flash, Color::RED).show(ui, |ui| match &java {
-                Some(_) => badge(ui, "Gefunden", GREEN),
+            SettingsRow::new(tr("Java (für Java-Apps)")).icon(Icon::Flash, Color::RED).show(ui, |ui| match &java {
+                Some(_) => badge(ui, tr("Gefunden"), GREEN),
                 None => {
-                    if wg && ui.add(Button::new("OpenJDK installieren").icon(Icon::Download)).clicked() {
+                    if wg && ui.add(Button::new(tr("OpenJDK installieren")).icon(Icon::Download)).clicked() {
                         let _ = winget::install_interactive("Microsoft.OpenJDK.21");
                     }
                 }
             });
             ui.horizontal(|ui| {
-                if ui.button("Erneut prüfen").clicked() {
+                if ui.button(tr("Erneut prüfen")).clicked() {
                     self.seven_zip = dmg::find_7zip();
                     self.winget_ok = winget::available();
                     self.java = install::find_java();
                 }
-                if ui.add(Button::new("Temporäre Dateien löschen").icon(Icon::Trash)).clicked() {
+                if ui.add(Button::new(tr("Temporäre Dateien löschen")).icon(Icon::Trash)).clicked() {
                     self.opened = None;
                     for (_, id) in self.images.drain() {
                         ui.ctx.remove_image(id);
                     }
                     dmg::cleanup_temp();
-                    ui.ctx.toast(Some(Icon::Check), "Temporäre Dateien gelöscht.");
+                    ui.ctx.toast(Some(Icon::Check), tr("Temporäre Dateien gelöscht."));
                 }
             });
         });
 
-        section(ui, "Über WinMac", |ui| {
-            ui.secondary(&format!("Version {}  ·  Oberfläche: rust-glass 0.4", env!("CARGO_PKG_VERSION")));
+        section(ui, tr("Über WinMac"), |ui| {
+            ui.secondary(&crate::tf!("Version {}  ·  Oberfläche: rust-glass 0.4", env!("CARGO_PKG_VERSION")));
             ui.label(
-                "macOS-Programme (Mach-O) laufen unter Windows nicht nativ. WinMac entpackt DMGs, erkennt plattformübergreifende Apps \
-                 (Electron, Java, Wine-Pakete) und installiert sie mit Windows-Runtimes – oder hilft dir, die offizielle Windows-Version zu finden.",
+                tr("macOS-Programme (Mach-O) laufen unter Windows nicht nativ. WinMac entpackt DMGs, erkennt plattformübergreifende Apps \
+                 (Electron, Java, Wine-Pakete) und installiert sie mit Windows-Runtimes – oder hilft dir, die offizielle Windows-Version zu finden."),
             );
         });
 
@@ -1500,7 +1531,7 @@ impl WinMacApp {
     fn overlays(&mut self, ctx: &mut Context) {
         self.airdrop_overlay(ctx);
         let msg = self.error.clone().unwrap_or_default();
-        alert(ctx, Id::new("error"), &mut self.error_open, "Das hat nicht geklappt", &msg, &["OK"]);
+        alert(ctx, Id::new("error"), &mut self.error_open, tr("Das hat nicht geklappt"), &msg, &[tr("OK")]);
 
         let id = self.confirm_uninstall.clone().unwrap_or_default();
         let name = self.installed.iter().find(|a| a.id == id).map(|a| a.name.clone()).unwrap_or(id.clone());
@@ -1508,13 +1539,13 @@ impl WinMacApp {
             ctx,
             Id::new("confirm_uninstall"),
             &mut self.confirm_open,
-            &format!("„{name}“ entfernen?"),
-            "Die App, ihre Verknüpfung und der Eintrag in den Windows-Einstellungen werden gelöscht.",
-            &["Abbrechen", "Entfernen"],
+            &crate::tf!("„{}“ entfernen?", name),
+            tr("Die App, ihre Verknüpfung und der Eintrag in den Windows-Einstellungen werden gelöscht."),
+            &[tr("Abbrechen"), tr("Entfernen")],
         );
         if picked == Some(1) {
             match install::uninstall(&id) {
-                Ok(()) => ctx.toast(Some(Icon::Trash), format!("{name} wurde entfernt.")),
+                Ok(()) => ctx.toast(Some(Icon::Trash), crate::tf!("{} wurde entfernt.", name)),
                 Err(e) => self.show_error(format!("{e:#}")),
             }
             self.installed = install::list_installed();

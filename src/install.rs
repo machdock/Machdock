@@ -149,13 +149,13 @@ fn is_junction(p: &Path) -> bool {
 }
 
 fn copy_tree(src: &Path, dst: &Path, depth: u32) -> Result<()> {
-    let meta = fs::metadata(src).with_context(|| format!("Nicht lesbar: {}", src.display()))?;
+    let meta = fs::metadata(src).with_context(|| crate::tf!("Nicht lesbar: {}", src.display()))?;
     if meta.is_file() {
         if let Some(parent) = dst.parent() {
             fs::create_dir_all(parent)?;
         }
         fs::copy(src, dst)
-            .with_context(|| format!("Kopieren fehlgeschlagen: {}", src.display()))?;
+            .with_context(|| crate::tf!("Kopieren fehlgeschlagen: {}", src.display()))?;
         return Ok(());
     }
     fs::create_dir_all(dst)?;
@@ -181,7 +181,7 @@ fn copy_tree(src: &Path, dst: &Path, depth: u32) -> Result<()> {
                 fs::create_dir_all(parent)?;
             }
             fs::copy(entry.path(), &target).with_context(|| {
-                format!("Kopieren fehlgeschlagen: {}", entry.path().display())
+                crate::tf!("Kopieren fehlgeschlagen: {}", entry.path().display())
             })?;
         }
     }
@@ -207,20 +207,20 @@ pub fn install(app: &AppInfo, progress: &dyn Fn(Progress)) -> Result<InstalledAp
     if final_dir.exists() {
         match read_manifest(&final_dir) {
             Some(m) if m.id == id => {}
-            _ => bail!(
+            _ => bail!("{}", crate::tf!(
                 "Der Ordner {} existiert bereits, gehört aber zu keiner WinMac-Installation \
                  von „{}“. Bitte entferne ihn manuell.",
                 final_dir.display(),
                 app.name
-            ),
+            )),
         }
     }
 
     let staging = root.join(format!(".staging-{id}"));
     if staging.exists() {
-        fs::remove_dir_all(&staging).context("Alter Zwischenordner konnte nicht entfernt werden")?;
+        fs::remove_dir_all(&staging).context(crate::i18n::tr("Alter Zwischenordner konnte nicht entfernt werden"))?;
     }
-    fs::create_dir_all(&staging).context("Installationsordner konnte nicht angelegt werden")?;
+    fs::create_dir_all(&staging).context(crate::i18n::tr("Installationsordner konnte nicht angelegt werden"))?;
 
     let result = install_into(app, &id, &display_name, &staging, &final_dir, progress);
     let (launch_target, launch_args) = match result {
@@ -241,22 +241,20 @@ pub fn install(app: &AppInfo, progress: &dyn Fn(Progress)) -> Result<InstalledAp
     }
 
     // swap staging -> final
-    progress(Progress::Status("Installation wird abgeschlossen …".into()));
+    progress(Progress::Status(crate::i18n::tr("Installation wird abgeschlossen …").into()));
     if final_dir.exists() {
         if let Err(e) = fs::remove_dir_all(&final_dir) {
             let _ = fs::remove_dir_all(&staging);
-            return Err(anyhow!(
-                "Die vorherige Installation konnte nicht ersetzt werden (läuft die App noch?): {e}"
-            ));
+            return Err(anyhow!("{}", crate::tf!("Die vorherige Installation konnte nicht ersetzt werden (läuft die App noch?): {}", e)));
         }
     }
-    fs::rename(&staging, &final_dir).context("Installationsordner konnte nicht verschoben werden")?;
+    fs::rename(&staging, &final_dir).context(crate::i18n::tr("Installationsordner konnte nicht verschoben werden"))?;
 
     let mut installed = InstalledApp {
         id: id.clone(),
         name: app.name.clone(),
         version: app.version.clone(),
-        kind: if crate::coreapp::has_own_window(app) { "Python-App mit eigenem Fenster".into() } else { app.kind.label().to_string() },
+        kind: if crate::coreapp::has_own_window(app) { crate::i18n::tr("Python-App mit eigenem Fenster").into() } else { app.kind.label().to_string() },
         install_dir: final_dir.clone(),
         launch_target,
         launch_args,
@@ -265,17 +263,17 @@ pub fn install(app: &AppInfo, progress: &dyn Fn(Progress)) -> Result<InstalledAp
         installed_at: now_rfc3339(),
     };
 
-    progress(Progress::Status("Startmenü-Verknüpfung wird erstellt …".into()));
+    progress(Progress::Status(crate::i18n::tr("Startmenü-Verknüpfung wird erstellt …").into()));
     installed.shortcut = create_shortcut(&installed, &display_name).ok();
 
-    progress(Progress::Status("Programm wird in Windows registriert …".into()));
+    progress(Progress::Status(crate::i18n::tr("Programm wird in Windows registriert …").into()));
     let _ = register_uninstall(&installed);
 
     let json = serde_json::to_string_pretty(&installed)?;
-    fs::write(final_dir.join("manifest.json"), json).context("manifest.json konnte nicht geschrieben werden")?;
+    fs::write(final_dir.join("manifest.json"), json).context(crate::i18n::tr("manifest.json konnte nicht geschrieben werden"))?;
 
     progress(Progress::Fraction(1.0));
-    progress(Progress::Status(format!("„{}“ wurde installiert.", app.name)));
+    progress(Progress::Status(crate::tf!("„{}“ wurde installiert.", app.name)));
     Ok(installed)
 }
 
@@ -291,11 +289,11 @@ fn install_into(
     match &app.kind {
         AppKind::Electron { version, app_payload, .. } => {
             let Some(ver) = version.as_deref().map(str::trim).filter(|v| !v.is_empty()) else {
-                bail!(
+                bail!("{}", crate::tf!(
                     "Die Electron-Version von „{}“ konnte nicht ermittelt werden. \
                      Bitte gib die Version manuell an.",
                     app.name
-                );
+                ));
             };
             install_electron(app, ver, app_payload, display_name, staging, final_dir, progress)
         }
@@ -309,16 +307,16 @@ fn install_into(
             progress,
         ),
         AppKind::WineWrapped { exes } => {
-            let exe = exes.first().ok_or_else(|| anyhow!("Keine Windows-EXE im Paket gefunden."))?;
-            let parent = exe.parent().ok_or_else(|| anyhow!("Ungültiger EXE-Pfad."))?;
-            let file = exe.file_name().ok_or_else(|| anyhow!("Ungültiger EXE-Pfad."))?;
-            progress(Progress::Status("Programmdateien werden kopiert …".into()));
+            let exe = exes.first().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Keine Windows-EXE im Paket gefunden.")))?;
+            let parent = exe.parent().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Ungültiger EXE-Pfad.")))?;
+            let file = exe.file_name().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Ungültiger EXE-Pfad.")))?;
+            progress(Progress::Status(crate::i18n::tr("Programmdateien werden kopiert …").into()));
             copy_all(parent, &staging.join("app"))?;
             Ok((final_dir.join("app").join(file), String::new()))
         }
         // Python brain + Mac UI shell: install the brain, WinMac draws the window (`--brain-app`).
         AppKind::PyBrain { brain_dir, .. } => {
-            let text = fs::read_to_string(brain_dir.join("manifest.json")).context("brain/manifest.json fehlt")?;
+            let text = fs::read_to_string(brain_dir.join("manifest.json")).context(crate::i18n::tr("brain/manifest.json fehlt"))?;
             let m = crate::pybrain::parse_manifest(&text)?;
             crate::pybrain::install(&app.name, brain_dir, &m, staging, &cache_dir(), progress)?;
             Ok((winmac_exe_path()?, format!("--brain-app \"{}\"", final_dir.display())))
@@ -333,7 +331,7 @@ fn install_into(
         // Native Mac apps: keep the bundle and start it through the WinMac runtime (`winmac --run`).
         _ => {
             let bundle_name = format!("{display_name}.app");
-            progress(Progress::Status("Mac-App wird kopiert …".into()));
+            progress(Progress::Status(crate::i18n::tr("Mac-App wird kopiert …").into()));
             copy_all(&app.bundle_path, &staging.join(&bundle_name))?;
             Ok((winmac_exe_path()?, format!("--run \"{}\"", final_dir.join(&bundle_name).display())))
         }
@@ -342,7 +340,7 @@ fn install_into(
 
 /// The WinMac exe shortcuts should start: the installed copy unless running portable.
 fn winmac_exe_path() -> Result<PathBuf> {
-    let exe = std::env::current_exe().context("Eigener Programmpfad unbekannt")?;
+    let exe = std::env::current_exe().context(crate::i18n::tr("Eigener Programmpfad unbekannt"))?;
     if portable_root().is_some() {
         return Ok(exe);
     }
@@ -363,7 +361,7 @@ fn fetch_text(url: &str) -> Result<String> {
     let mut resp = http_agent()
         .get(url)
         .call()
-        .with_context(|| format!("Download fehlgeschlagen: {url}"))?;
+        .with_context(|| crate::tf!("Download fehlgeschlagen: {}", url))?;
     Ok(resp.body_mut().read_to_string()?)
 }
 
@@ -386,15 +384,15 @@ fn download_file(url: &str, dest: &Path, progress: &dyn Fn(Progress)) -> Result<
     let mut resp = http_agent()
         .get(url)
         .call()
-        .with_context(|| format!("Download fehlgeschlagen: {url}"))?;
+        .with_context(|| crate::tf!("Download fehlgeschlagen: {}", url))?;
     let total = resp.body().content_length();
     let mut reader = resp.body_mut().with_config().limit(u64::MAX).reader();
-    let mut out = fs::File::create(&part).context("Cache-Datei konnte nicht angelegt werden")?;
+    let mut out = fs::File::create(&part).context(crate::i18n::tr("Cache-Datei konnte nicht angelegt werden"))?;
     let mut buf = vec![0u8; 1 << 16];
     let mut done: u64 = 0;
     let mut last = -1i32;
     loop {
-        let n = reader.read(&mut buf).context("Download abgebrochen")?;
+        let n = reader.read(&mut buf).context(crate::i18n::tr("Download abgebrochen"))?;
         if n == 0 {
             break;
         }
@@ -413,7 +411,7 @@ fn download_file(url: &str, dest: &Path, progress: &dyn Fn(Progress)) -> Result<
     if let Some(t) = total {
         if done != t {
             let _ = fs::remove_file(&part);
-            bail!("Download unvollständig ({done} von {t} Bytes).");
+            bail!("{}", crate::tf!("Download unvollständig ({} von {} Bytes).", done, t));
         }
     }
     let _ = fs::remove_file(dest);
@@ -423,9 +421,9 @@ fn download_file(url: &str, dest: &Path, progress: &dyn Fn(Progress)) -> Result<
 
 /// Unpack a zip (the Electron runtime) with the built-in zip reader; paths are sanitised by `enclosed_name`.
 fn extract_zip(archive: &Path, out_dir: &Path) -> Result<()> {
-    let f = fs::File::open(archive).with_context(|| format!("{} konnte nicht geöffnet werden", archive.display()))?;
-    let mut z = zip::ZipArchive::new(std::io::BufReader::new(f)).context("Electron-Archiv ist beschädigt")?;
-    z.extract(out_dir).context("Entpacken des Electron-Archivs fehlgeschlagen")?;
+    let f = fs::File::open(archive).with_context(|| crate::tf!("{} konnte nicht geöffnet werden", archive.display()))?;
+    let mut z = zip::ZipArchive::new(std::io::BufReader::new(f)).context(crate::i18n::tr("Electron-Archiv ist beschädigt"))?;
+    z.extract(out_dir).context(crate::i18n::tr("Entpacken des Electron-Archivs fehlgeschlagen"))?;
     Ok(())
 }
 
@@ -440,12 +438,12 @@ fn install_electron(
 ) -> Result<(PathBuf, String)> {
     let ver = ver.trim_start_matches('v');
     if !ver.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-')) {
-        bail!("Ungültige Electron-Version: {ver}");
+        bail!("{}", crate::tf!("Ungültige Electron-Version: {}", ver));
     }
     let zip_name = format!("electron-v{ver}-win32-x64.zip");
     let base = format!("https://github.com/electron/electron/releases/download/v{ver}");
 
-    progress(Progress::Status(format!("Prüfsummen für Electron {ver} werden geladen …")));
+    progress(Progress::Status(crate::tf!("Prüfsummen für Electron {} werden geladen …", ver)));
     let sums = fetch_text(&format!("{base}/SHASUMS256.txt"))?;
     let expected = sums
         .lines()
@@ -455,30 +453,30 @@ fn install_electron(
             let f = it.next()?.trim_start_matches('*');
             (f == zip_name).then(|| h.to_lowercase())
         })
-        .ok_or_else(|| anyhow!("Keine Prüfsumme für {zip_name} gefunden."))?;
+        .ok_or_else(|| anyhow!("{}", crate::tf!("Keine Prüfsumme für {} gefunden.", zip_name)))?;
 
     let zip = cache_dir().join(&zip_name);
     let cached_ok = zip.exists() && sha256_file(&zip).map(|h| h == expected).unwrap_or(false);
     if !cached_ok {
-        progress(Progress::Status(format!("Electron {ver} für Windows wird heruntergeladen …")));
+        progress(Progress::Status(crate::tf!("Electron {} für Windows wird heruntergeladen …", ver)));
         download_file(&format!("{base}/{zip_name}"), &zip, progress)?;
-        progress(Progress::Status("Prüfsumme wird überprüft …".into()));
+        progress(Progress::Status(crate::i18n::tr("Prüfsumme wird überprüft …").into()));
         let got = sha256_file(&zip)?;
         if got != expected {
             let _ = fs::remove_file(&zip);
-            bail!("Prüfsumme des Electron-Downloads stimmt nicht überein – Download verworfen.");
+            bail!("{}", crate::i18n::tr("Prüfsumme des Electron-Downloads stimmt nicht überein – Download verworfen."));
         }
     }
 
-    progress(Progress::Status("Electron wird entpackt …".into()));
+    progress(Progress::Status(crate::i18n::tr("Electron wird entpackt …").into()));
     extract_zip(&zip, staging)?;
 
     let res = staging.join("resources");
     fs::create_dir_all(&res)?;
     let _ = fs::remove_file(res.join("default_app.asar"));
 
-    progress(Progress::Status("App-Dateien werden kopiert …".into()));
-    let payload_name = app_payload.file_name().ok_or_else(|| anyhow!("Ungültiger App-Pfad."))?;
+    progress(Progress::Status(crate::i18n::tr("App-Dateien werden kopiert …").into()));
+    let payload_name = app_payload.file_name().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Ungültiger App-Pfad.")))?;
     copy_all(app_payload, &res.join(payload_name))?;
     let unpacked = app_payload.with_file_name("app.asar.unpacked");
     if app_payload.extension().is_some_and(|e| e.eq_ignore_ascii_case("asar")) && unpacked.is_dir() {
@@ -519,9 +517,9 @@ fn install_electron(
     let exe_name = format!("{display_name}.exe");
     let src_exe = staging.join("electron.exe");
     if !src_exe.exists() {
-        bail!("electron.exe fehlt im heruntergeladenen Archiv.");
+        bail!("{}", crate::i18n::tr("electron.exe fehlt im heruntergeladenen Archiv."));
     }
-    fs::rename(&src_exe, staging.join(&exe_name)).context("electron.exe konnte nicht umbenannt werden")?;
+    fs::rename(&src_exe, staging.join(&exe_name)).context(crate::i18n::tr("electron.exe konnte nicht umbenannt werden"))?;
     Ok((final_dir.join(exe_name), String::new()))
 }
 
@@ -619,9 +617,9 @@ fn install_java(
     progress: &dyn Fn(Progress),
 ) -> Result<(PathBuf, String)> {
     let java = find_java().ok_or_else(|| {
-        anyhow!("Java wurde nicht gefunden. Installiere es z. B. mit winget (Microsoft.OpenJDK.21).")
+        anyhow!("{}", crate::i18n::tr("Java wurde nicht gefunden. Installiere es z. B. mit winget (Microsoft.OpenJDK.21)."))
     })?;
-    progress(Progress::Status("Java-Dateien werden kopiert …".into()));
+    progress(Progress::Status(crate::i18n::tr("Java-Dateien werden kopiert …").into()));
     copy_all(jar_dir, &staging.join("app"))?;
     let app_dir = final_dir.join("app");
     let app_dir_s = app_dir.to_string_lossy().to_string();
@@ -654,12 +652,12 @@ fn install_java(
             .strip_prefix(jar_dir)
             .map(Path::to_path_buf)
             .or_else(|_| jar.file_name().map(PathBuf::from).ok_or(()))
-            .map_err(|_| anyhow!("Ungültiger Pfad zur Haupt-JAR."))?;
+            .map_err(|_| anyhow!("{}", crate::i18n::tr("Ungültiger Pfad zur Haupt-JAR.")))?;
         parts.extend(opts);
         parts.push("-jar".into());
         parts.push(format!("\"{}\"", app_dir.join(rel).display()));
     } else {
-        bail!("Weder Hauptklasse noch ausführbare JAR gefunden – die App kann nicht gestartet werden.");
+        bail!("{}", crate::i18n::tr("Weder Hauptklasse noch ausführbare JAR gefunden – die App kann nicht gestartet werden."));
     }
     let args = parts.join(" ");
     Ok((java, args))
@@ -668,15 +666,15 @@ fn install_java(
 // --- Shortcut & registry ---------------------------------------------------
 
 fn create_shortcut(app: &InstalledApp, display_name: &str) -> Result<PathBuf> {
-    let dir = start_menu_dir().ok_or_else(|| anyhow!("Startmenü-Ordner nicht gefunden."))?;
+    let dir = start_menu_dir().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Startmenü-Ordner nicht gefunden.")))?;
     fs::create_dir_all(&dir)?;
     let lnk = dir.join(format!("{display_name}.lnk"));
     // mslnk unwraps on non-UTF-8 paths; guard against that.
     if app.launch_target.to_str().is_none() || lnk.to_str().is_none() {
-        bail!("Pfad enthält ungültige Zeichen.");
+        bail!("{}", crate::i18n::tr("Pfad enthält ungültige Zeichen."));
     }
     let mut sl = mslnk::ShellLink::new(&app.launch_target)
-        .map_err(|e| anyhow!("Verknüpfung fehlgeschlagen: {e:?}"))?;
+        .map_err(|e| anyhow!("{}", crate::tf!("Verknüpfung fehlgeschlagen: {}", format!("{:?}", e))))?;
     if !app.launch_args.is_empty() {
         sl.set_arguments(Some(app.launch_args.clone()));
     }
@@ -689,7 +687,7 @@ fn create_shortcut(app: &InstalledApp, display_name: &str) -> Result<PathBuf> {
     sl.set_icon_location(Some(icon.to_string_lossy().to_string()));
     sl.set_name(Some(app.name.clone()));
     sl.create_lnk(&lnk)
-        .map_err(|e| anyhow!("Verknüpfung konnte nicht gespeichert werden: {e:?}"))?;
+        .map_err(|e| anyhow!("{}", crate::tf!("Verknüpfung konnte nicht gespeichert werden: {}", format!("{:?}", e))))?;
     Ok(lnk)
 }
 
@@ -746,7 +744,7 @@ pub fn list_installed() -> Vec<InstalledApp> {
 /// Removes an installed app (folder, shortcut, uninstall entry). Missing pieces are ignored.
 pub fn uninstall(id: &str) -> Result<()> {
     if !valid_id(id) {
-        bail!("Ungültige App-ID: {id}");
+        bail!("{}", crate::tf!("Ungültige App-ID: {}", id));
     }
     let dir = apps_root().join(id);
     let manifest = read_manifest(&dir);
@@ -764,7 +762,7 @@ pub fn uninstall(id: &str) -> Result<()> {
 
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| {
-            anyhow!("Der App-Ordner konnte nicht gelöscht werden (läuft die App noch?): {e}")
+            anyhow!("{}", crate::tf!("Der App-Ordner konnte nicht gelöscht werden (läuft die App noch?): {}", e))
         })?;
     }
     Ok(())
@@ -788,10 +786,7 @@ fn working_dir(app: &InstalledApp) -> PathBuf {
 /// Starts an installed app detached from WinMac.
 pub fn launch(app: &InstalledApp) -> Result<()> {
     if !app.launch_target.exists() {
-        bail!(
-            "Programmdatei nicht gefunden: {}",
-            app.launch_target.display()
-        );
+        bail!("{}", crate::tf!("Programmdatei nicht gefunden: {}", app.launch_target.display()));
     }
     let mut cmd = Command::new(&app.launch_target);
     if !app.launch_args.trim().is_empty() {
@@ -803,7 +798,7 @@ pub fn launch(app: &InstalledApp) -> Result<()> {
         .stderr(Stdio::null())
         .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
         .spawn()
-        .with_context(|| format!("„{}“ konnte nicht gestartet werden", app.name))?;
+        .with_context(|| crate::tf!("„{}“ konnte nicht gestartet werden", app.name))?;
     Ok(())
 }
 
@@ -830,7 +825,7 @@ pub fn register_dmg_association(exe: &Path) -> Result<()> {
     let exe_s = exe.to_string_lossy();
     let (ext, _) = hkcu
         .create_subkey(r"Software\Classes\.dmg")
-        .context("Registrierung für .dmg fehlgeschlagen")?;
+        .context(crate::i18n::tr("Registrierung für .dmg fehlgeschlagen"))?;
     ext.set_value("", &PROG_ID)?;
     let (prog, _) = hkcu.create_subkey(format!(r"Software\Classes\{PROG_ID}"))?;
     prog.set_value("", &"macOS-Disk-Image")?;
@@ -903,12 +898,12 @@ pub fn is_running_installed() -> bool {
 /// shortcut, an entry in "Apps & Features" and the .dmg association.
 /// Returns the installed exe path.
 pub fn install_self() -> Result<PathBuf> {
-    let exe = std::env::current_exe().context("Eigener Programmpfad unbekannt")?;
+    let exe = std::env::current_exe().context(crate::i18n::tr("Eigener Programmpfad unbekannt"))?;
     let dir = self_install_dir();
-    fs::create_dir_all(&dir).context("Installationsordner konnte nicht angelegt werden")?;
+    fs::create_dir_all(&dir).context(crate::i18n::tr("Installationsordner konnte nicht angelegt werden"))?;
     let target = dir.join("winmac.exe");
     if !is_running_installed() {
-        fs::copy(&exe, &target).with_context(|| format!("Kopieren nach {} fehlgeschlagen", target.display()))?;
+        fs::copy(&exe, &target).with_context(|| crate::tf!("Kopieren nach {} fehlgeschlagen", target.display()))?;
         // Bundle a portable 7-Zip if one sits next to us.
         if let Some(src_dir) = exe.parent() {
             for f in ["7z.exe", "7z.dll"] {
@@ -937,7 +932,7 @@ pub fn install_self() -> Result<PathBuf> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let (key, _) = hkcu
         .create_subkey(format!(r"{UNINSTALL_KEY}\{SELF_KEY}"))
-        .context("Eintrag in den Windows-Einstellungen konnte nicht angelegt werden")?;
+        .context(crate::i18n::tr("Eintrag in den Windows-Einstellungen konnte nicht angelegt werden"))?;
     let t = target.to_string_lossy().to_string();
     key.set_value("DisplayName", &"WinMac")?;
     key.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"))?;

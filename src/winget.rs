@@ -36,7 +36,7 @@ pub fn search(query: &str) -> Result<Vec<WingetPackage>> {
         return Ok(Vec::new());
     }
     let exe = winget_path().ok_or_else(|| {
-        anyhow!("winget ist nicht installiert. Installiere den „App-Installer“ aus dem Microsoft Store.")
+        anyhow!("{}", crate::i18n::tr("winget ist nicht installiert. Installiere den „App-Installer“ aus dem Microsoft Store."))
     })?;
     let out = Command::new(exe)
         .args(["search", "--query", query, "--source", "winget"])
@@ -46,7 +46,7 @@ pub fn search(query: &str) -> Result<Vec<WingetPackage>> {
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .context("winget konnte nicht gestartet werden")?;
+        .context(crate::i18n::tr("winget konnte nicht gestartet werden"))?;
     let text = String::from_utf8_lossy(&out.stdout);
     let lines = clean_lines(&text);
     match parse_table(&lines) {
@@ -61,7 +61,7 @@ pub fn search(query: &str) -> Result<Vec<WingetPackage>> {
                     .find(|l| !l.trim().is_empty())
                     .map(|s| s.trim().to_string())
                     .unwrap_or_else(|| format!("Exit-Code {:?}", out.status.code()));
-                bail!("winget-Suche fehlgeschlagen: {msg}")
+                bail!("{}", crate::tf!("winget-Suche fehlgeschlagen: {}", msg))
             }
         }
     }
@@ -189,10 +189,10 @@ pub fn install_interactive(id: &str) -> Result<()> {
 /// The same from the winget community source or, with `store`, from the Microsoft Store.
 pub fn install_from(id: &str, store: bool) -> Result<()> {
     if !valid_id(id) {
-        bail!("Ungültige Paket-ID: {id}");
+        bail!("{}", crate::tf!("Ungültige Paket-ID: {}", id));
     }
     if !available() {
-        bail!("winget ist nicht installiert. Installiere den „App-Installer“ aus dem Microsoft Store.");
+        bail!("{}", crate::i18n::tr("winget ist nicht installiert. Installiere den „App-Installer“ aus dem Microsoft Store."));
     }
     Command::new("cmd")
         .args(["/c", "start", "WinMac – winget", "cmd", "/k"])
@@ -202,7 +202,7 @@ pub fn install_from(id: &str, store: bool) -> Result<()> {
         .stderr(Stdio::null())
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .context("Konsole für winget konnte nicht geöffnet werden")?;
+        .context(crate::i18n::tr("Konsole für winget konnte nicht geöffnet werden"))?;
     Ok(())
 }
 

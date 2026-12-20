@@ -407,7 +407,7 @@ impl Inner {
 
     fn answer(c: &mut Conn<rustls::ClientConnection>) -> io::Result<(u16, Vec<u8>)> {
         loop {
-            let head = http::read_head(c)?.ok_or_else(|| other("Das Gerät hat die Verbindung beendet."))?;
+            let head = http::read_head(c)?.ok_or_else(|| other(crate::i18n::tr("Das Gerät hat die Verbindung beendet.")))?;
             let status = http::status_of(&head.line);
             let mut body = Vec::new();
             head.body(c).take(4 << 20).read_to_end(&mut body)?;
@@ -435,7 +435,7 @@ impl Inner {
         ask.insert("ConvertMediaFormats".into(), false.into());
         let mut list = Vec::new();
         for f in files {
-            let name = f.file_name().ok_or_else(|| other("Datei ohne Namen"))?.to_string_lossy().into_owned();
+            let name = f.file_name().ok_or_else(|| other(crate::i18n::tr("Datei ohne Namen")))?.to_string_lossy().into_owned();
             let dir = f.is_dir();
             let mut e = plist::Dictionary::new();
             e.insert("FileType".into(), if dir { "public.folder" } else { uti(&name) }.into());
@@ -448,7 +448,7 @@ impl Inner {
         ask.insert("Files".into(), plist::Value::Array(list));
         let (status, _) = Self::post(&mut c, "/Ask", &plist_bytes(ask))?;
         if status != 200 {
-            return Err(other(if status == 401 { "Das Gerät hat abgelehnt." } else { "Das Gerät hat die Anfrage nicht angenommen." }));
+            return Err(other(if status == 401 { crate::i18n::tr("Das Gerät hat abgelehnt.") } else { crate::i18n::tr("Das Gerät hat die Anfrage nicht angenommen.") }));
         }
         let total = cpio::total_size(files);
         let (mut done, mut last) = (0u64, Instant::now());
@@ -469,7 +469,7 @@ impl Inner {
         }
         let (status, _) = Self::answer(&mut c)?;
         if status != 200 {
-            return Err(other(format!("Das Gerät hat die Übertragung nicht bestätigt (Antwort {status}).")));
+            return Err(other(crate::tf!("Das Gerät hat die Übertragung nicht bestätigt (Antwort {}).", status)));
         }
         Ok(())
     }
@@ -499,7 +499,7 @@ impl Inner {
                     head.body(&mut c).take(2 << 20).read_to_end(&mut body)?;
                     let d = plist_dict(&body);
                     let from = match shown(&text(&d, "SenderComputerName"), 60) {
-                        n if n.is_empty() => "Unbekanntes Gerät".to_string(),
+                        n if n.is_empty() => crate::i18n::tr("Unbekanntes Gerät").to_string(),
                         n => n,
                     };
                     let strings = |v: Option<&plist::Value>, key: &str| -> Vec<String> {
@@ -541,7 +541,7 @@ impl Inner {
                             if done - checked >= 32 << 20 {
                                 checked = done;
                                 if net::free_space(&self.dir).is_some_and(|f| f < DISK_RESERVE) {
-                                    return Err(io::Error::other("zu wenig freier Speicherplatz"));
+                                    return Err(io::Error::other(crate::i18n::tr("zu wenig freier Speicherplatz")));
                                 }
                             }
                             if last.elapsed() > Duration::from_millis(120) {
@@ -560,7 +560,7 @@ impl Inner {
                             self.emit(Event::Received { from, paths, links });
                         }
                         Err(e) => {
-                            self.emit(Event::Failed { peer: from, what: format!("Empfang abgebrochen: {e}") });
+                            self.emit(Event::Failed { peer: from, what: crate::tf!("Empfang abgebrochen: {}", e) });
                             return Err(e);
                         }
                     }
@@ -742,7 +742,7 @@ impl AirDrop {
     pub fn send(&self, peer_id: &str, files: Vec<PathBuf>) {
         let me = self.0.clone();
         let Some((addr, name)) = lock(&me.peers).get(peer_id).map(|k| (k.addr, k.info.as_ref().map_or(String::new(), |i| i.0.clone()))) else {
-            me.emit(Event::Failed { peer: String::new(), what: "Das Gerät ist nicht mehr da.".into() });
+            me.emit(Event::Failed { peer: String::new(), what: crate::i18n::tr("Das Gerät ist nicht mehr da.").into() });
             return;
         };
         std::thread::spawn(move || match me.send_files(&name, addr, &files) {

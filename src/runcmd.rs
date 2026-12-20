@@ -5,14 +5,14 @@ use std::path::{Path, PathBuf};
 /// Main executable of an .app bundle (Contents/MacOS/<CFBundleExecutable>), or the path itself.
 fn resolve_binary(p: &Path) -> Result<PathBuf, String> {
     if !p.is_dir() {
-        return if p.is_file() { Ok(p.to_path_buf()) } else { Err(format!("Nicht gefunden: {}", p.display())) };
+        return if p.is_file() { Ok(p.to_path_buf()) } else { Err(crate::tf!("Nicht gefunden: {}", p.display())) };
     }
     let contents = p.join("Contents");
     let name = plist::Value::from_file(contents.join("Info.plist")).ok()
         .and_then(|v| v.as_dictionary()?.get("CFBundleExecutable")?.as_string().map(String::from))
         .or_else(|| p.file_stem().map(|s| s.to_string_lossy().into_owned()));
     let exe = name.map(|n| contents.join("MacOS").join(n)).filter(|e| e.is_file());
-    exe.ok_or_else(|| format!("In {} wurde kein Mac-Programm gefunden.", p.display()))
+    exe.ok_or_else(|| crate::tf!("In {} wurde kein Mac-Programm gefunden.", p.display()))
 }
 
 fn dialog(title: &str, text: &str) {
@@ -27,7 +27,7 @@ fn dialog(title: &str, text: &str) {
 /// Returns the process exit code.
 pub fn run_cli(args: &[String]) -> i32 {
     let Some(target) = args.first() else {
-        dialog("WinMac-Runtime", "Aufruf: winmac --run <App.app oder Programm> [Argumente]");
+        dialog("WinMac-Runtime", crate::i18n::tr("Aufruf: winmac --run <App.app oder Programm> [Argumente]"));
         return 2;
     };
     let target = PathBuf::from(target);
@@ -39,21 +39,21 @@ pub fn run_cli(args: &[String]) -> i32 {
 
     let insp = match crate::macrt::inspect(&binary) {
         Ok(i) => i,
-        Err(e) => { dialog("WinMac-Runtime", &format!("„{app_name}“ ist kein startbares Mac-Programm:\n{e:#}")); return 1; }
+        Err(e) => { dialog("WinMac-Runtime", &crate::tf!("„{}“ ist kein startbares Mac-Programm:\n{}", app_name, format!("{:#}", e))); return 1; }
     };
     if !insp.has_x86_64 || !insp.startable {
-        let mut text = format!("„{app_name}“ kann die WinMac-Runtime noch nicht starten.\n\n");
+        let mut text = crate::tf!("„{}“ kann die WinMac-Runtime noch nicht starten.\n\n", app_name);
         if let Some(r) = &insp.reason { text.push_str(r); text.push_str("\n\n"); }
         if !insp.missing_dylibs.is_empty() {
-            text.push_str("Fehlende macOS-Bibliotheken:\n");
+            text.push_str(crate::i18n::tr("Fehlende macOS-Bibliotheken:\n"));
             for d in insp.missing_dylibs.iter().take(12) {
                 let short = d.rsplit('/').next().unwrap_or(d);
                 text.push_str(&format!("  • {short}\n"));
             }
-            if insp.missing_dylibs.len() > 12 { text.push_str(&format!("  … und {} weitere\n", insp.missing_dylibs.len() - 12)); }
+            if insp.missing_dylibs.len() > 12 { text.push_str(&crate::tf!("  … und {} weitere\n", insp.missing_dylibs.len() - 12)); }
             text.push('\n');
         }
-        text.push_str(&format!("Architekturen: {}\n\nTipp: In WinMac „Windows-Version suchen“ – viele Apps gibt es auch für Windows.", insp.archs.join(", ")));
+        text.push_str(&crate::tf!("Architekturen: {}\n\nTipp: In WinMac „Windows-Version suchen“ – viele Apps gibt es auch für Windows.", insp.archs.join(", ")));
         dialog("WinMac-Runtime", &text);
         return 1;
     }
@@ -71,7 +71,7 @@ pub fn run_cli(args: &[String]) -> i32 {
     };
     if gui && let Some(msg) = crate::macrt::take_fatal_error() {
         let msg = msg.trim_start_matches("WinMac-Runtime: ");
-        dialog(&format!("{app_name} – WinMac-Runtime"), &format!("„{app_name}“ wurde beendet:\n\n{msg}"));
+        dialog(&format!("{app_name} – WinMac-Runtime"), &crate::tf!("„{}“ wurde beendet:\n\n{}", app_name, msg));
     }
     if own_console {
         // launched from a shortcut: keep the window open so the output can be read

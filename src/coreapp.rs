@@ -29,12 +29,12 @@ pub struct CoreLaunch {
 }
 
 pub fn read_launch(dir: &Path) -> Result<CoreLaunch> {
-    let text = fs::read_to_string(dir.join(CORE_INFO)).with_context(|| format!("{} fehlt – ist das eine WinMac-Installation?", dir.join(CORE_INFO).display()))?;
-    serde_json::from_str(&text).context("core.json ist beschädigt")
+    let text = fs::read_to_string(dir.join(CORE_INFO)).with_context(|| crate::tf!("{} fehlt – ist das eine WinMac-Installation?", dir.join(CORE_INFO).display()))?;
+    serde_json::from_str(&text).context(crate::i18n::tr("core.json ist beschädigt"))
 }
 
 fn write_launch(dir: &Path, l: &CoreLaunch) -> Result<()> {
-    fs::write(dir.join(CORE_INFO), serde_json::to_string_pretty(l)?).context("core.json konnte nicht geschrieben werden")
+    fs::write(dir.join(CORE_INFO), serde_json::to_string_pretty(l)?).context(crate::i18n::tr("core.json konnte nicht geschrieben werden"))
 }
 
 // ---------------------------------------------------------------------------
@@ -45,14 +45,14 @@ fn write_launch(dir: &Path, l: &CoreLaunch) -> Result<()> {
 pub fn install(app: &AppInfo, staging: &Path, _final_dir: &Path, cache: &Path, progress: &dyn Fn(Progress)) -> Result<()> {
     let lang = match app.kind {
         AppKind::CoreApp { lang } => lang,
-        _ => bail!("„{}“ hat keinen erkannten Programmkern.", app.name),
+        _ => bail!("{}", crate::tf!("„{}“ hat keinen erkannten Programmkern.", app.name)),
     };
     let rt = &app.runtimes;
     let mut missing = mac_only_parts(rt, has_own_window(app));
     let launch = match lang {
         CoreLang::Python => {
-            let core = rt.python.as_ref().ok_or_else(|| anyhow!("Kein Python-Kern gefunden."))?;
-            let entry = core.entry.as_ref().ok_or_else(|| anyhow!("Der Startpunkt des Python-Kerns ist unbekannt."))?;
+            let core = rt.python.as_ref().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Kein Python-Kern gefunden.")))?;
+            let entry = core.entry.as_ref().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Der Startpunkt des Python-Kerns ist unbekannt.")))?;
             let (package, version) = core
                 .dists
                 .iter()
@@ -82,11 +82,11 @@ pub fn install(app: &AppInfo, staging: &Path, _final_dir: &Path, cache: &Path, p
                         }
                     }
                 }
-                let file = script.file_name().ok_or_else(|| anyhow!("Ungültiger Skriptpfad"))?;
+                let file = script.file_name().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Ungültiger Skriptpfad")))?;
                 args.insert(0, PathBuf::from("app").join(file).to_string_lossy().into_owned());
             }
-            missing.extend(info.skipped.iter().map(|s| format!("macOS-Paket {s}")));
-            missing.extend(info.unavailable.iter().map(|s| format!("{s} (nicht verfügbar unter Windows)")));
+            missing.extend(info.skipped.iter().map(|s| crate::tf!("macOS-Paket {}", s)));
+            missing.extend(info.unavailable.iter().map(|s| crate::tf!("{} (nicht verfügbar unter Windows)", s)));
             CoreLaunch {
                 app_name: app.name.clone(),
                 runtime: "Python".into(),
@@ -99,18 +99,18 @@ pub fn install(app: &AppInfo, staging: &Path, _final_dir: &Path, cache: &Path, p
             }
         }
         CoreLang::Node => {
-            let core = rt.node.as_ref().ok_or_else(|| anyhow!("Kein Node.js-Kern gefunden."))?;
-            let entry = core.entry.as_ref().ok_or_else(|| anyhow!("Der Startpunkt des Node.js-Kerns ist unbekannt."))?;
-            let app_src = core.app_dir.as_ref().ok_or_else(|| anyhow!("Der App-Ordner (package.json) fehlt."))?;
-            let script = entry.script.as_ref().ok_or_else(|| anyhow!("Das Startskript fehlt."))?;
+            let core = rt.node.as_ref().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Kein Node.js-Kern gefunden.")))?;
+            let entry = core.entry.as_ref().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Der Startpunkt des Node.js-Kerns ist unbekannt.")))?;
+            let app_src = core.app_dir.as_ref().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Der App-Ordner (package.json) fehlt.")))?;
+            let script = entry.script.as_ref().ok_or_else(|| anyhow!("{}", crate::i18n::tr("Das Startskript fehlt.")))?;
             let (ver, notes) = install_node(core.node_version.as_deref(), staging, cache, progress)?;
-            progress(Progress::Status("App-Dateien werden kopiert …".into()));
+            progress(Progress::Status(crate::i18n::tr("App-Dateien werden kopiert …").into()));
             progress(Progress::Fraction(0.9));
             copy_js_tree(app_src, &staging.join("app"))?;
             for a in &core.native_addons {
-                missing.push(format!("natives Modul {}", a.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
+                missing.push(crate::tf!("natives Modul {}", a.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
             }
-            let rel = script.strip_prefix(app_src).context("Startskript liegt außerhalb des App-Ordners")?;
+            let rel = script.strip_prefix(app_src).context(crate::i18n::tr("Startskript liegt außerhalb des App-Ordners"))?;
             let mut args = vec![PathBuf::from("app").join(rel).to_string_lossy().replace('/', "\\")];
             args.extend(entry.args.iter().cloned());
             CoreLaunch {
@@ -143,7 +143,7 @@ pub fn direct_launch(staging: &Path, final_dir: &Path) -> Result<(PathBuf, Strin
 /// Returns (version, notes).
 fn install_node(bundled: Option<&str>, staging: &Path, cache: &Path, progress: &dyn Fn(Progress)) -> Result<(String, Vec<String>)> {
     let mut notes = Vec::new();
-    progress(Progress::Status("Node.js für Windows wird gesucht …".into()));
+    progress(Progress::Status(crate::i18n::tr("Node.js für Windows wird gesucht …").into()));
     let ver = match bundled.filter(|v| v.split('.').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))) {
         Some(v) => v.to_string(),
         None => {
@@ -155,8 +155,8 @@ fn install_node(bundled: Option<&str>, staging: &Path, cache: &Path, progress: &
                 .find(|e| e["lts"].is_string() && e["files"].as_array().is_some_and(|f| f.iter().any(|x| x == "win-x64-exe")))
                 .and_then(|e| e["version"].as_str())
                 .map(|v| v.trim_start_matches('v').to_string())
-                .ok_or_else(|| anyhow!("nodejs.org nennt keine aktuelle LTS-Version."))?;
-            notes.push(format!("Node.js {v} (LTS) – die Version im Mac-Bundle war unbekannt"));
+                .ok_or_else(|| anyhow!("{}", crate::i18n::tr("nodejs.org nennt keine aktuelle LTS-Version.")))?;
+            notes.push(crate::tf!("Node.js {} (LTS) – die Version im Mac-Bundle war unbekannt", v));
             v
         }
     };
@@ -168,9 +168,9 @@ fn install_node(bundled: Option<&str>, staging: &Path, cache: &Path, progress: &
             let h = it.next()?;
             (it.next()? == "win-x64/node.exe").then(|| h.to_ascii_lowercase())
         })
-        .ok_or_else(|| anyhow!("Keine Prüfsumme für node.exe {ver} gefunden."))?;
+        .ok_or_else(|| anyhow!("{}", crate::tf!("Keine Prüfsumme für node.exe {} gefunden.", ver)))?;
     let dest = cache.join(format!("node-v{ver}-win-x64.exe"));
-    progress(Progress::Status(format!("Node.js {ver} wird heruntergeladen …")));
+    progress(Progress::Status(crate::tf!("Node.js {} wird heruntergeladen …", ver)));
     pybrain::fetch_verified(&format!("https://nodejs.org/dist/v{ver}/win-x64/node.exe"), &sha, &dest, &|d, t| {
         if let Some(t) = t.filter(|t| *t > 0) {
             progress(Progress::Fraction(0.05 + 0.8 * d as f32 / t as f32));
@@ -178,7 +178,7 @@ fn install_node(bundled: Option<&str>, staging: &Path, cache: &Path, progress: &
     })?;
     let dir = staging.join("node");
     fs::create_dir_all(&dir)?;
-    fs::copy(&dest, dir.join("node.exe")).context("node.exe konnte nicht kopiert werden")?;
+    fs::copy(&dest, dir.join("node.exe")).context(crate::i18n::tr("node.exe konnte nicht kopiert werden"))?;
     Ok((ver, notes))
 }
 
@@ -202,7 +202,7 @@ fn copy_js_tree(src: &Path, dst: &Path) -> Result<()> {
         if let Some(p) = target.parent() {
             fs::create_dir_all(p)?;
         }
-        fs::copy(e.path(), &target).with_context(|| format!("Kopieren fehlgeschlagen: {}", e.path().display()))?;
+        fs::copy(e.path(), &target).with_context(|| crate::tf!("Kopieren fehlgeschlagen: {}", e.path().display()))?;
     }
     Ok(())
 }
@@ -215,10 +215,10 @@ fn copy_js_tree(src: &Path, dst: &Path) -> Result<()> {
 fn mac_only_parts(rt: &RuntimeScan, own_window: bool) -> Vec<String> {
     let mut out = Vec::new();
     if !rt.shell.is_empty() && !own_window {
-        out.push(format!("Mac-Oberfläche ({}) – ersetzt durch das WinMac-Fenster", rt.shell.join(", ")));
+        out.push(crate::tf!("Mac-Oberfläche ({}) – ersetzt durch das WinMac-Fenster", rt.shell.join(", ")));
     }
     for h in &rt.helpers {
-        out.push(format!("Hilfsprogramm {} ({}, Mac-Programm)", h.rel_path.rsplit('/').next().unwrap_or(&h.rel_path), h.lang));
+        out.push(crate::tf!("Hilfsprogramm {} ({}, Mac-Programm)", h.rel_path.rsplit('/').next().unwrap_or(&h.rel_path), h.lang));
     }
     out
 }
@@ -236,22 +236,22 @@ pub fn describe(app: &AppInfo) -> Description {
     let mut runs = Vec::new();
     let mut not_runs = Vec::new();
     if !rt.shell.is_empty() {
-        let main = if rt.shell.iter().any(|s| s == "Swift" || s == "SwiftUI") { "Swift-Oberfläche" } else { "Mac-Oberfläche" };
+        let main = if rt.shell.iter().any(|s| s == "Swift" || s == "SwiftUI") { crate::i18n::tr("Swift-Oberfläche") } else { crate::i18n::tr("Mac-Oberfläche") };
         found.push(format!("{main} ({})", rt.shell.join(", ")));
     }
     if let Some(p) = &rt.python {
         let ver = p.version.as_deref().map(|v| format!(" {v}")).unwrap_or_default();
-        let mut s = format!("Python-Kern{ver} ({}", p.packager);
+        let mut s = crate::tf!("Python-Kern{} ({}", ver, p.packager);
         if !p.dists.is_empty() {
-            s.push_str(&format!(", {} Pakete", p.dists.len()));
+            s.push_str(&crate::tf!(", {} Pakete", p.dists.len()));
         }
         s.push(')');
         found.push(s);
         if p.compiled_only {
-            not_runs.push(format!("Python-Code ist im Mac-Programm kompiliert ({}) und lässt sich nicht übernehmen", p.packager));
+            not_runs.push(crate::tf!("Python-Code ist im Mac-Programm kompiliert ({}) und lässt sich nicht übernehmen", p.packager));
         } else if let Some(e) = &p.entry {
             let what = if let Some(sc) = &e.script { sc.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default() } else { e.args.join(" ") };
-            runs.push(format!("Python-Kern mit Python von python.org: python {what} (Startpunkt aus {})", e.source));
+            runs.push(crate::tf!("Python-Kern mit Python von python.org: python {} (Startpunkt aus {})", what, e.source));
             let (darwin, _) = pybrain::platform_split(&p.dists, p.minor().as_deref());
             let mac: Vec<&str> = p
                 .dists
@@ -264,47 +264,47 @@ pub fn describe(app: &AppInfo) -> Description {
                 .collect();
             let native = p.dists.iter().filter(|d| d.native && !mac.contains(&d.name.as_str())).count();
             if native > 0 {
-                runs.push(format!("Pakete mit Mac-Binärcode ({native}): als Windows-Version von PyPI, falls vorhanden"));
+                runs.push(crate::tf!("Pakete mit Mac-Binärcode ({}): als Windows-Version von PyPI, falls vorhanden", native));
             }
             if !mac.is_empty() {
-                not_runs.push(format!("macOS-Pakete: {}", short_list(&mac, 6)));
+                not_runs.push(crate::tf!("macOS-Pakete: {}", short_list(&mac, 6)));
             }
         } else {
-            not_runs.push("Python-Laufzeit ohne erkennbaren Startpunkt (vermutlich nur für Erweiterungen)".into());
+            not_runs.push(crate::i18n::tr("Python-Laufzeit ohne erkennbaren Startpunkt (vermutlich nur für Erweiterungen)").into());
         }
     }
     if let Some(n) = &rt.node {
         let ver = n.node_version.as_deref().map(|v| format!(" {v}")).unwrap_or_default();
         found.push(format!("Node.js-Kern{ver}{}", n.name.as_deref().map(|x| format!(" ({x})")).unwrap_or_default()));
         if let Some(e) = &n.entry {
-            runs.push(format!("Node.js-Kern mit node.exe von nodejs.org (Startpunkt aus {})", e.source));
+            runs.push(crate::tf!("Node.js-Kern mit node.exe von nodejs.org (Startpunkt aus {})", e.source));
         }
         if !n.native_addons.is_empty() {
-            not_runs.push(format!("{} native Node-Module (macOS-Binärcode)", n.native_addons.len()));
+            not_runs.push(crate::tf!("{} native Node-Module (macOS-Binärcode)", n.native_addons.len()));
         }
     }
     if let Some(d) = &rt.dotnet {
-        found.push(format!(".NET-App{}{}", d.ui.as_deref().map(|u| format!(" mit {u}")).unwrap_or_default(), d.framework.as_deref().map(|f| format!(" ({f})")).unwrap_or_default()));
-        not_runs.push(if d.ui.is_some() { ".NET-Oberfläche: meist gibt es eine Windows-Version der App".into() } else { ".NET-Teil: braucht die Windows-Version der App".into() });
+        found.push(crate::tf!(".NET-App{}{}", d.ui.as_deref().map(|u| crate::tf!(" mit {}", u)).unwrap_or_default(), d.framework.as_deref().map(|f| format!(" ({f})")).unwrap_or_default()));
+        not_runs.push(if d.ui.is_some() { crate::i18n::tr(".NET-Oberfläche: meist gibt es eine Windows-Version der App").into() } else { crate::i18n::tr(".NET-Teil: braucht die Windows-Version der App").into() });
     }
     if rt.java && !matches!(app.kind, AppKind::Java { .. }) {
-        found.push("Java-Bibliotheken (JAR)".into());
+        found.push(crate::i18n::tr("Java-Bibliotheken (JAR)").into());
     }
     for f in &rt.frameworks {
-        found.push(format!("Framework {f}"));
-        not_runs.push(format!("{f}: plattformübergreifend – die App hat meist eine offizielle Windows-Version"));
+        found.push(crate::tf!("Framework {}", f));
+        not_runs.push(crate::tf!("{}: plattformübergreifend – die App hat meist eine offizielle Windows-Version", f));
     }
     if !rt.helpers.is_empty() {
         let names: Vec<String> = rt.helpers.iter().map(|h| format!("{} ({})", h.rel_path.rsplit('/').next().unwrap_or(&h.rel_path), h.lang)).collect();
         let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-        found.push(format!("Hilfsprogramme: {}", short_list(&refs, 4)));
-        not_runs.push("Hilfsprogramme (Mac-Binärcode)".into());
+        found.push(crate::tf!("Hilfsprogramme: {}", short_list(&refs, 4)));
+        not_runs.push(crate::i18n::tr("Hilfsprogramme (Mac-Binärcode)").into());
     }
     if has_own_window(app) {
         let gui = rt.python.as_ref().and_then(|p| p.gui.as_deref()).unwrap_or_default();
-        runs.insert(0, format!("die Original-Oberfläche der App ({gui})"));
+        runs.insert(0, crate::tf!("die Original-Oberfläche der App ({})", gui));
     } else if matches!(app.kind, AppKind::CoreApp { .. }) && !rt.shell.is_empty() {
-        not_runs.insert(0, format!("die Mac-Oberfläche ({}) – stattdessen zeigt WinMac ein eigenes Fenster mit Ausgabe und Bedienknöpfen", rt.shell.join(", ")));
+        not_runs.insert(0, crate::tf!("die Mac-Oberfläche ({}) – stattdessen zeigt WinMac ein eigenes Fenster mit Ausgabe und Bedienknöpfen", rt.shell.join(", ")));
     }
     Description { found, runs, not_runs }
 }
@@ -312,7 +312,7 @@ pub fn describe(app: &AppInfo) -> Description {
 fn short_list(items: &[&str], max: usize) -> String {
     let mut s = items.iter().take(max).copied().collect::<Vec<_>>().join(", ");
     if items.len() > max {
-        s.push_str(&format!(" und {} weitere", items.len() - max));
+        s.push_str(&crate::tf!(" und {} weitere", items.len() - max));
     }
     s
 }
@@ -509,12 +509,12 @@ mod window {
                     }
                     self.child = Some(child);
                     self.running = true;
-                    self.status = "Läuft".into();
+                    self.status = crate::i18n::tr("Läuft").into();
                 }
                 Err(e) => {
                     self.running = false;
-                    self.status = "Start fehlgeschlagen".into();
-                    self.lines.push((format!("Konnte {} nicht starten: {e}", program.display()), true));
+                    self.status = crate::i18n::tr("Start fehlgeschlagen").into();
+                    self.lines.push((crate::tf!("Konnte {} nicht starten: {}", program.display(), e), true));
                 }
             }
         }
@@ -523,7 +523,7 @@ mod window {
             if let Some(mut c) = self.child.take() {
                 let _ = c.kill();
                 let _ = c.wait();
-                self.lines.push(("■ Beendet.".into(), true));
+                self.lines.push((crate::i18n::tr("■ Beendet.").into(), true));
             }
             self.running = false;
         }
@@ -545,9 +545,9 @@ mod window {
                     Ev::Exited(code) => {
                         self.running = false;
                         self.status = match code {
-                            Some(0) => "Beendet".into(),
-                            Some(c) => format!("Beendet (Code {c})"),
-                            None => "Beendet".into(),
+                            Some(0) => crate::i18n::tr("Beendet").into(),
+                            Some(c) => crate::tf!("Beendet (Code {})", c),
+                            None => crate::i18n::tr("Beendet").into(),
                         };
                     }
                 }
@@ -653,41 +653,41 @@ mod window {
                         ui.vertical(420.0, |ui| {
                             let tc = ui.surface.text_color();
                             ui.styled_text(&self.launch.app_name, TextStyle::new(22.0).weight(Weight::Bold), tc);
-                            ui.caption(&format!("{} {} · Startpunkt: {}", self.launch.runtime, self.launch.runtime_version, self.launch.entry_source));
+                            ui.caption(&crate::tf!("{} {} · Startpunkt: {}", self.launch.runtime, self.launch.runtime_version, self.launch.entry_source));
                             let (txt, col) = if self.running { (self.status.as_str(), Color::GREEN) } else { (self.status.as_str(), Color::ORANGE) };
                             badge(ui, txt, col);
                         });
                     });
                     ui.horizontal(|ui| {
                         if self.running {
-                            if ui.add(Button::new("Stoppen").icon(Icon::Pause)).clicked() {
+                            if ui.add(Button::new(crate::i18n::tr("Stoppen")).icon(Icon::Pause)).clicked() {
                                 self.stop();
-                                self.status = "Gestoppt".into();
+                                self.status = crate::i18n::tr("Gestoppt").into();
                             }
-                        } else if ui.add(Button::new("Starten").icon(Icon::Play).prominent()).clicked() {
+                        } else if ui.add(Button::new(crate::i18n::tr("Starten")).icon(Icon::Play).prominent()).clicked() {
                             self.start();
                         }
                         if let Some(u) = self.url.clone()
-                            && ui.add(Button::new("Im Fenster öffnen").icon(Icon::Window).prominent()).clicked()
+                            && ui.add(Button::new(crate::i18n::tr("Im Fenster öffnen")).icon(Icon::Window).prominent()).clicked()
                         {
                             ui.ctx.host_commands.push(HostCommand::OpenUrl(u));
                         }
-                        if ui.add(Button::new("Ordner").icon(Icon::Folder)).clicked() {
+                        if ui.add(Button::new(crate::i18n::tr("Ordner")).icon(Icon::Folder)).clicked() {
                             let _ = Command::new("explorer").arg(&self.dir).spawn();
                         }
                     });
                     ui.horizontal(|ui| {
-                        ui.secondary("Argumente:");
+                        ui.secondary(crate::i18n::tr("Argumente:"));
                         ui.add(TextEdit::new(&mut self.args_text).width((page.width() - 380.0).clamp(160.0, 900.0)));
-                        if ui.add(Button::new("Übernehmen und neu starten").icon(Icon::Check)).clicked() {
+                        if ui.add(Button::new(crate::i18n::tr("Übernehmen und neu starten")).icon(Icon::Check)).clicked() {
                             self.apply_args();
                         }
                     });
                     if let Some(u) = &self.url {
-                        ui.caption(&format!("Die App bietet eine Oberfläche im Browser an: {u}"));
+                        ui.caption(&crate::tf!("Die App bietet eine Oberfläche im Browser an: {}", u));
                     }
                     if !self.launch.missing.is_empty() {
-                        ui.caption(&format!("Läuft nicht unter Windows: {}", self.launch.missing.join(" · ")));
+                        ui.caption(&crate::tf!("Läuft nicht unter Windows: {}", self.launch.missing.join(" · ")));
                     }
                 });
                 ui.space(6.0);

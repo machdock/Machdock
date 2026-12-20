@@ -84,21 +84,18 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
         };
         let apps = analyze_all(&app_dirs, &mut notes, progress, 0.0);
         if apps.is_empty() {
-            notes.push("Keine .app in diesem Ordner gefunden.".into());
+            notes.push(crate::i18n::tr("Keine .app in diesem Ordner gefunden.").into());
         }
         return Ok(OpenedImage { source: source.to_path_buf(), extract_dir, apps, notes });
     }
 
     if !source.is_file() {
-        bail!("Datei nicht gefunden: {}", source.display());
+        bail!("{}", crate::tf!("Datei nicht gefunden: {}", source.display()));
     }
 
     let seven = find_7zip();
     let extract_dir = new_extract_dir(source)?;
-    progress(Progress::Status(format!(
-        "Entpacke {} …",
-        source.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()
-    )));
+    progress(Progress::Status(crate::tf!("Entpacke {} …", source.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())));
     progress(Progress::Fraction(0.0));
 
     // Native reader first (UDIF + HFS+/APFS, no external tools); 7-Zip only as fallback / for other formats.
@@ -111,13 +108,13 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
         }
         Native::NotApplicable(reason) => {
             let seven = seven.as_ref().with_context(|| match &reason {
-                Some(r) => format!("Die Datei konnte nicht gelesen werden: {r}"),
-                None => "Dieses Dateiformat kann WinMac ohne 7-Zip nicht entpacken. \
-                         DMG-Dateien gehen immer, für .pkg/.zip/.xip bitte 7-Zip installieren (https://www.7-zip.org)."
+                Some(r) => crate::tf!("Die Datei konnte nicht gelesen werden: {}", r),
+                None => crate::i18n::tr("Dieses Dateiformat kann WinMac ohne 7-Zip nicht entpacken. \
+                         DMG-Dateien gehen immer, für .pkg/.zip/.xip bitte 7-Zip installieren (https://www.7-zip.org).")
                     .into(),
             })?;
             if let Some(r) = reason {
-                notes.push(format!("Eigener DMG-Leser: {r} – 7-Zip wurde stattdessen verwendet."));
+                notes.push(crate::tf!("Eigener DMG-Leser: {} – 7-Zip wurde stattdessen verwendet.", r));
             }
             used_7z = true;
             let _ = std::fs::remove_dir_all(&extract_dir);
@@ -160,7 +157,7 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
                     saw_pkg = true;
                 }
                 let fname = c.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                progress(Progress::Status(format!("Entpacke enthaltenes Archiv {fname} …")));
+                progress(Progress::Status(crate::tf!("Entpacke enthaltenes Archiv {} …", fname)));
                 let out = unique_dir(&c.with_file_name(format!("{}_inhalt", sanitize(&fname, 60))));
                 if std::fs::create_dir_all(&out).is_err() {
                     continue;
@@ -171,7 +168,7 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
                     Ok(_) => next_dirs.push(out),
                     Err(e) => {
                         let _ = std::fs::remove_dir_all(&out);
-                        notes.push(format!("Enthaltenes Archiv „{fname}“ konnte nicht entpackt werden: {e:#}"));
+                        notes.push(crate::tf!("Enthaltenes Archiv „{}“ konnte nicht entpackt werden: {}", fname, format!("{:#}", e)));
                     }
                 }
             }
@@ -185,8 +182,8 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
 
     if saw_pkg {
         notes.push(
-            "Enthält einen .pkg-Installer: WinMac hat dessen Payload entpackt. \
-             Installationsskripte (preinstall/postinstall) werden unter Windows nicht ausgeführt."
+            crate::i18n::tr("Enthält einen .pkg-Installer: WinMac hat dessen Payload entpackt. \
+             Installationsskripte (preinstall/postinstall) werden unter Windows nicht ausgeführt.")
                 .into(),
         );
     }
@@ -195,17 +192,17 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
 
     if apps.is_empty() {
         notes.push(
-            "Keine .app gefunden – evtl. ist der Inhalt ein Installer (.pkg) oder ein Dokument.".into(),
+            crate::i18n::tr("Keine .app gefunden – evtl. ist der Inhalt ein Installer (.pkg) oder ein Dokument.").into(),
         );
         if saw_pkg {
             notes.push(
-                "Manche .pkg-Payloads (pbzx-komprimiert) kann 7-Zip nicht entpacken.".into(),
+                crate::i18n::tr("Manche .pkg-Payloads (pbzx-komprimiert) kann 7-Zip nicht entpacken.").into(),
             );
         }
     } else if used_7z && has_symlink_stubs(&app_dirs) {
         notes.push(
-            "Hinweis: macOS-Symlinks wurden von 7-Zip als kleine Platzhalter-Dateien entpackt. \
-             Für die Analyse ist das unkritisch."
+            crate::i18n::tr("Hinweis: macOS-Symlinks wurden von 7-Zip als kleine Platzhalter-Dateien entpackt. \
+             Für die Analyse ist das unkritisch.")
                 .into(),
         );
     }
@@ -233,9 +230,7 @@ fn native_extract(source: &Path, dest: &Path, progress: &dyn Fn(Progress)) -> Na
     }
     if let Ok(f) = crate::dmgfs::FileDev::open(source) {
         if crate::dmgfs::udif::is_encrypted(&f) {
-            return Native::Fatal(anyhow::anyhow!(
-                "Diese DMG ist mit einem Passwort verschlüsselt. Verschlüsselte DMGs kann WinMac nicht öffnen."
-            ));
+            return Native::Fatal(anyhow::anyhow!("{}", crate::i18n::tr("Diese DMG ist mit einem Passwort verschlüsselt. Verschlüsselte DMGs kann WinMac nicht öffnen.")));
         }
     }
     let last = std::cell::Cell::new(-1i32);
@@ -252,7 +247,7 @@ fn native_extract(source: &Path, dest: &Path, progress: &dyn Fn(Progress)) -> Na
             let w = r.stats.warnings.len();
             if w > 0 {
                 let first: Vec<&str> = r.stats.warnings.iter().take(3).map(String::as_str).collect();
-                notes.push(format!("{w} Hinweis(e) beim Entpacken, z. B.: {}", first.join("; ")));
+                notes.push(crate::tf!("{} Hinweis(e) beim Entpacken, z. B.: {}", w, first.join("; ")));
             }
             Native::Done(notes)
         }
@@ -274,11 +269,11 @@ fn analyze_all(
     let n = app_dirs.len().max(1) as f32;
     for (i, dir) in app_dirs.iter().enumerate() {
         let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        progress(Progress::Status(format!("Analysiere {name} …")));
+        progress(Progress::Status(crate::tf!("Analysiere {} …", name)));
         progress(Progress::Fraction(start + (1.0 - start) * i as f32 / n));
         match crate::bundle::analyze(dir) {
             Ok(info) => apps.push(info),
-            Err(e) => notes.push(format!("„{name}“ konnte nicht analysiert werden: {e:#}")),
+            Err(e) => notes.push(crate::tf!("„{}“ konnte nicht analysiert werden: {}", name, format!("{:#}", e))),
         }
     }
     apps.sort_by_key(|a| std::cmp::Reverse(a.size_bytes));
@@ -410,7 +405,7 @@ fn new_extract_dir(source: &Path) -> Result<PathBuf> {
         .unwrap_or(0);
     let dir = unique_dir(&temp_root().join(format!("{}-{ts}", sanitize(&stem, 32))));
     std::fs::create_dir_all(&dir)
-        .with_context(|| format!("Temporärer Ordner konnte nicht erstellt werden: {}", dir.display()))?;
+        .with_context(|| crate::tf!("Temporärer Ordner konnte nicht erstellt werden: {}", dir.display()))?;
     Ok(dir)
 }
 
@@ -458,7 +453,7 @@ fn run_7z(
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .with_context(|| format!("7-Zip konnte nicht gestartet werden ({})", seven.display()))?;
+        .with_context(|| crate::tf!("7-Zip konnte nicht gestartet werden ({})", seven.display()))?;
 
     let stderr_handle = child.stderr.take().map(|mut err| {
         std::thread::spawn(move || {
@@ -497,7 +492,7 @@ fn run_7z(
         }
     }
 
-    let status = child.wait().context("Warten auf 7-Zip fehlgeschlagen")?;
+    let status = child.wait().context(crate::i18n::tr("Warten auf 7-Zip fehlgeschlagen"))?;
     let stderr = stderr_handle.and_then(|h| h.join().ok()).unwrap_or_default();
     let code = status.code().unwrap_or(-1);
     let lower = stderr.to_lowercase();
@@ -508,9 +503,7 @@ fn run_7z(
     }
 
     if lower.contains("wrong password") || lower.contains("encrypted") {
-        bail!(
-            "„{archive_name}“ ist verschlüsselt (passwortgeschützt). Verschlüsselte Images werden nicht unterstützt."
-        );
+        bail!("{}", crate::tf!("„{}“ ist verschlüsselt (passwortgeschützt). Verschlüsselte Images werden nicht unterstützt.", archive_name));
     }
 
     // 7-Zip often reports warnings/errors for DMGs (e.g. trailing data, symlinks)
@@ -524,35 +517,30 @@ fn run_7z(
             .filter(|l| !l.to_lowercase().contains("symbolic link") && !l.starts_with("WARNINGS"))
             .collect();
         if symlink_errors > 0 && other.iter().all(|l| !l.starts_with("ERROR")) {
-            return Ok(Some(format!(
-                "Hinweis: {symlink_errors} macOS-Symlink(s) aus „{archive_name}“ konnten nicht angelegt werden \
+            return Ok(Some(crate::tf!("Hinweis: {} macOS-Symlink(s) aus „{}“ konnten nicht angelegt werden \
                  (Windows erlaubt das nur mit Admin-Rechten oder im Entwicklermodus). \
-                 Für die Analyse ist das meist unkritisch."
-            )));
+                 Für die Analyse ist das meist unkritisch.", symlink_errors, archive_name)));
         }
-        return Ok(Some(format!(
-            "7-Zip meldete Warnungen beim Entpacken von „{archive_name}“ (Code {code}). \
-             Der Inhalt wurde trotzdem entpackt.\n{}",
-            tail(&other.join("\n"), 600)
-        )));
+        return Ok(Some(crate::tf!("7-Zip meldete Warnungen beim Entpacken von „{}“ (Code {}). \
+             Der Inhalt wurde trotzdem entpackt.\n{}", archive_name, code, tail(&other.join("\n"), 600))));
     }
 
     let reason = if lower.contains("can not open the file as archive")
         || lower.contains("cannot open the file as archive")
         || lower.contains("is not archive")
     {
-        "Das Dateiformat wird von 7-Zip nicht erkannt (keine gültige DMG/ZIP/PKG-Datei oder beschädigt)."
+        crate::i18n::tr("Das Dateiformat wird von 7-Zip nicht erkannt (keine gültige DMG/ZIP/PKG-Datei oder beschädigt).")
     } else if lower.contains("unsupported method") || lower.contains("unsupported feature") || lower.contains("lzfse") {
-        "Die Komprimierungsmethode wird nicht unterstützt (z. B. LZFSE/ULMO bei neueren DMGs). \
-         Bitte 7-Zip auf die neueste Version aktualisieren."
+        crate::i18n::tr("Die Komprimierungsmethode wird nicht unterstützt (z. B. LZFSE/ULMO bei neueren DMGs). \
+         Bitte 7-Zip auf die neueste Version aktualisieren.")
     } else if lower.contains("data error") || lower.contains("crc failed") || lower.contains("unexpected end") {
-        "Die Datei ist beschädigt oder unvollständig (z. B. abgebrochener Download)."
+        crate::i18n::tr("Die Datei ist beschädigt oder unvollständig (z. B. abgebrochener Download).")
     } else if lower.contains("not enough space") || lower.contains("disk full") {
-        "Nicht genügend Speicherplatz zum Entpacken."
+        crate::i18n::tr("Nicht genügend Speicherplatz zum Entpacken.")
     } else {
-        "7-Zip konnte die Datei nicht entpacken."
+        crate::i18n::tr("7-Zip konnte die Datei nicht entpacken.")
     };
-    bail!("{reason}\n7-Zip (Code {code}): {}", tail(&stderr, 1500));
+    bail!("{}", crate::tf!("{}\n7-Zip (Code {}): {}", reason, code, tail(&stderr, 1500)));
 }
 
 /// Parse a 7-Zip `-bsp1` progress segment like " 42% 13 - file".

@@ -3,11 +3,11 @@
 <p align="center"><b>Open, install and run Mac apps on Windows.</b><br>Drop a <code>.dmg</code> on the window and WinMac tells you what is inside and gets it running where that is possible.</p>
 <p align="center"><a href="../../releases/latest">Download</a> · <a href="#what-works">What works</a> · <a href="docs/TECHNIK.md">How it works (German)</a></p>
 
-![WinMac](docs/oeffnen.png)
+![WinMac](docs/open.png)
 
 WinMac is a single Windows program written in Rust. It reads Apple disk images itself (HFS+ and APFS, no extra tools), looks into the app bundles and picks the best way to run each app. For native Mac programs it brings its own runtime: it loads the Mach-O program, provides the system libraries and the Objective-C and Swift runtimes on top of Win32, and for apps built only for Apple chips it runs the arm64 code in an emulator.
 
-The interface is German.
+The interface comes in seven languages: English, German, Spanish, French, Chinese, Hindi and Arabic. It follows the language of Windows and can be switched in Settings.
 
 ## Features
 
@@ -20,9 +20,10 @@ The interface is German.
 - **Dock and Launchpad** for the installed Mac apps.
 - **Clipboard over AirDrop**: text and links received land on the clipboard.
 - **Updates** from this repository's releases, checked against the checksum GitHub publishes.
+- **Seven languages**, switchable in Settings.
 - **Liquid-glass interface** built with [rust-glass](https://github.com/MasterKPG/rust-glass), light and dark.
 
-![Discover](docs/entdecken.png)
+![Discover](docs/discover.png)
 
 ## What works
 

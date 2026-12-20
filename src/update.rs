@@ -33,7 +33,7 @@ fn parse_version(s: &str) -> Option<[u64; 3]> {
 
 /// The update in GitHub's answer for the latest release, if it is newer than `current` and complete.
 fn newer(json: &str, current: &str, repo: &str) -> Result<Option<Update>> {
-    let v: serde_json::Value = serde_json::from_str(json).context("Antwort von GitHub nicht lesbar")?;
+    let v: serde_json::Value = serde_json::from_str(json).context(crate::i18n::tr("Antwort von GitHub nicht lesbar"))?;
     if v["draft"] == true || v["prerelease"] == true {
         return Ok(None);
     }
@@ -49,7 +49,7 @@ fn newer(json: &str, current: &str, repo: &str) -> Result<Option<Update>> {
     // only this repository's own release files, of a sane size, with a checksum
     let home = format!("https://github.com/{repo}/releases/download/");
     if !url.starts_with(&home) || size == 0 || size > MAX_SIZE || sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-        bail!("Die Veröffentlichung {tag} ist unvollständig.");
+        bail!("{}", crate::tf!("Die Veröffentlichung {} ist unvollständig.", tag));
     }
     let version = format!("{}.{}.{}", new[0], new[1], new[2]);
     Ok(Some(Update { page: format!("https://github.com/{repo}/releases/tag/{tag}"), version, url: url.into(), size, sha256 }))
@@ -62,9 +62,9 @@ pub fn check() -> Result<Option<Update>> {
         Ok(r) => r,
         // no release yet
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
-        Err(e) => return Err(e).context("GitHub ist nicht erreichbar"),
+        Err(e) => return Err(e).context(crate::i18n::tr("GitHub ist nicht erreichbar")),
     };
-    let text = resp.body_mut().with_config().limit(4 << 20).read_to_string().context("Antwort von GitHub nicht lesbar")?;
+    let text = resp.body_mut().with_config().limit(4 << 20).read_to_string().context(crate::i18n::tr("Antwort von GitHub nicht lesbar"))?;
     newer(&text, env!("CARGO_PKG_VERSION"), REPO)
 }
 
@@ -73,11 +73,11 @@ pub fn check() -> Result<Option<Update>> {
 fn swap(exe: &Path, new: &Path) -> Result<()> {
     let old = exe.with_extension("old.exe");
     let _ = std::fs::remove_file(&old);
-    std::fs::rename(exe, &old).context("Die laufende Programmdatei ließ sich nicht beiseitelegen")?;
+    std::fs::rename(exe, &old).context(crate::i18n::tr("Die laufende Programmdatei ließ sich nicht beiseitelegen"))?;
     if let Err(e) = std::fs::rename(new, exe).or_else(|_| std::fs::copy(new, exe).map(|_| ())) {
         // back to how it was
         let _ = std::fs::rename(&old, exe);
-        return Err(e).context("Die neue Programmdatei ließ sich nicht einsetzen");
+        return Err(e).context(crate::i18n::tr("Die neue Programmdatei ließ sich nicht einsetzen"));
     }
     let _ = std::fs::remove_file(new);
     Ok(())
@@ -85,7 +85,7 @@ fn swap(exe: &Path, new: &Path) -> Result<()> {
 
 /// Downloads the update, checks it and puts it in place. Returns the program to start again.
 pub fn install(u: &Update, progress: &dyn Fn(Progress)) -> Result<PathBuf> {
-    let exe = std::env::current_exe().context("Eigener Programmpfad unbekannt")?;
+    let exe = std::env::current_exe().context(crate::i18n::tr("Eigener Programmpfad unbekannt"))?;
     let dir = crate::install::cache_dir().join("update");
     let new = crate::oss::fetch(&u.url, "WinMac-neu.exe", u.size, Some(&u.sha256), &dir, progress)?;
     swap(&exe, &new)?;

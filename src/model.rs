@@ -93,13 +93,13 @@ impl AppKind {
         match self {
             AppKind::Electron { .. } => "Electron",
             AppKind::Java { .. } => "Java",
-            AppKind::WineWrapped { .. } => "Wine-Paket (enthält Windows-EXE)",
-            AppKind::Unity => "Unity-Spiel",
+            AppKind::WineWrapped { .. } => crate::i18n::tr("Wine-Paket (enthält Windows-EXE)"),
+            AppKind::Unity => crate::i18n::tr("Unity-Spiel"),
             AppKind::Python => "Python (py2app)",
-            AppKind::PyBrain { .. } => "Python-Agent mit Mac-Oberfläche",
-            AppKind::CoreApp { lang: CoreLang::Python } => "Mac-Oberfläche mit Python-Kern",
-            AppKind::CoreApp { lang: CoreLang::Node } => "Mac-Oberfläche mit Node.js-Kern",
-            AppKind::Native => "Native macOS-App",
+            AppKind::PyBrain { .. } => crate::i18n::tr("Python-Agent mit Mac-Oberfläche"),
+            AppKind::CoreApp { lang: CoreLang::Python } => crate::i18n::tr("Mac-Oberfläche mit Python-Kern"),
+            AppKind::CoreApp { lang: CoreLang::Node } => crate::i18n::tr("Mac-Oberfläche mit Node.js-Kern"),
+            AppKind::Native => crate::i18n::tr("Native macOS-App"),
         }
     }
 

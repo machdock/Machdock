@@ -20,7 +20,7 @@ const WALK_LIMIT: usize = 500_000;
 /// Analyse an extracted `Foo.app` directory.
 pub fn analyze(app_dir: &Path) -> Result<AppInfo> {
     if !app_dir.is_dir() {
-        bail!("Kein gültiges App-Bundle (kein Ordner): {}", app_dir.display());
+        bail!("{}", crate::tf!("Kein gültiges App-Bundle (kein Ordner): {}", app_dir.display()));
     }
     let contents = child_ci(app_dir, "Contents").unwrap_or_else(|| app_dir.join("Contents"));
     let resources = child_ci(&contents, "Resources").unwrap_or_else(|| contents.join("Resources"));
@@ -31,9 +31,9 @@ pub fn analyze(app_dir: &Path) -> Result<AppInfo> {
     let dict = plist_path.as_deref().and_then(read_plist).unwrap_or_default();
 
     let info_plist_text = if plist_path.is_none() {
-        "(Keine Info.plist gefunden)".to_string()
+        crate::i18n::tr("(Keine Info.plist gefunden)").to_string()
     } else if dict.is_empty() {
-        "(Info.plist konnte nicht gelesen werden)".to_string()
+        crate::i18n::tr("(Info.plist konnte nicht gelesen werden)").to_string()
     } else {
         render_plist(&dict)
     };
@@ -41,7 +41,7 @@ pub fn analyze(app_dir: &Path) -> Result<AppInfo> {
     let stem = app_dir
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "Unbenannte App".into());
+        .unwrap_or_else(|| crate::i18n::tr("Unbenannte App").into());
     let name = dict_str(&dict, "CFBundleDisplayName")
         .or_else(|| dict_str(&dict, "CFBundleName"))
         .unwrap_or(stem);
@@ -149,7 +149,7 @@ fn dict_str(dict: &Dictionary, key: &str) -> Option<String> {
 fn render_plist(dict: &Dictionary) -> String {
     let mut buf = Vec::new();
     if Value::Dictionary(dict.clone()).to_writer_xml(&mut buf).is_err() {
-        return "(Info.plist konnte nicht dargestellt werden)".into();
+        return crate::i18n::tr("(Info.plist konnte nicht dargestellt werden)").into();
     }
     let mut text = String::from_utf8_lossy(&buf).into_owned();
     if text.len() > PLIST_TEXT_LIMIT {
@@ -158,7 +158,7 @@ fn render_plist(dict: &Dictionary) -> String {
             end -= 1;
         }
         text.truncate(end);
-        text.push_str("\n… (gekürzt)");
+        text.push_str(crate::i18n::tr("\n… (gekürzt)"));
     }
     text
 }

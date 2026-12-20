@@ -2,6 +2,7 @@
 //! Mac apps, as on a Mac. Its first tile opens the Launchpad, a grid of all apps with a search field.
 
 use super::*;
+use crate::i18n::tr;
 use std::sync::atomic::Ordering;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -214,27 +215,27 @@ impl App for Dock {
                 return;
             }
             ui.horizontal(|ui| {
-                ui.heading("Launchpad");
+                ui.heading(tr("Launchpad"));
                 ui.horizontal_right(|ui| {
-                    if ui.add(Button::new("Schliessen").small()).clicked() {
+                    if ui.add(Button::new(tr("Schliessen")).small()).clicked() {
                         toggle_pad = true;
                     }
-                    if ui.add(Button::new("Dock beenden").small()).clicked() {
+                    if ui.add(Button::new(tr("Dock beenden")).small()).clicked() {
                         quit = true;
                     }
-                    if ui.add(Button::new("WinMac öffnen").small()).clicked() {
+                    if ui.add(Button::new(tr("WinMac öffnen")).small()).clicked() {
                         open_main = true;
                     }
                 });
             });
-            ui.add(TextEdit::new(&mut query).hint("Apps suchen").width(300.0));
+            ui.add(TextEdit::new(&mut query).hint(tr("Apps suchen")).width(300.0));
             ui.space(8.0);
             if apps.is_empty() {
-                ui.secondary("Noch keine Mac-Apps installiert. Öffne in WinMac eine DMG und installiere sie; sie erscheint dann hier und im Dock.");
+                ui.secondary(tr("Noch keine Mac-Apps installiert. Öffne in WinMac eine DMG und installiere sie; sie erscheint dann hier und im Dock."));
                 return;
             }
             if shown.is_empty() {
-                ui.secondary("Nichts gefunden.");
+                ui.secondary(tr("Nichts gefunden."));
                 return;
             }
             ScrollArea::new().id("pad").show(ui, |ui| {
@@ -253,7 +254,7 @@ impl App for Dock {
         self.query = query;
         if let Some(a) = launch {
             if let Err(e) = install::launch(&a) {
-                ctx.toast(Some(Icon::Window), format!("{} ließ sich nicht starten: {e:#}", a.name));
+                ctx.toast(Some(Icon::Window), crate::tf!("{} ließ sich nicht starten: {}", a.name, format!("{e:#}")));
             }
             self.pad = false;
         }

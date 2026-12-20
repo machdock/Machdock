@@ -1,6 +1,7 @@
 //! The AirDrop page: this PC's name and state, the devices nearby, what was sent and received.
 
 use super::*;
+use crate::i18n::tr;
 use crate::airdrop::{funk, funklink, AirDrop, Config, Event, Peer};
 use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, Sender};
@@ -167,7 +168,7 @@ impl WinMacApp {
                 self.ad.service = Some(s);
                 self.ad.rx = Some(rx);
             }
-            Err(e) => self.show_error(format!("AirDrop konnte nicht starten: {e}")),
+            Err(e) => self.show_error(crate::tf!("AirDrop konnte nicht starten: {}", e)),
         }
     }
 
@@ -200,25 +201,25 @@ impl WinMacApp {
                     if self.settings.airdrop_clipboard {
                         if let Some(text) = clip_text(&paths, &links) {
                             ctx.host_commands.push(HostCommand::Copy(text));
-                            ctx.toast(Some(Icon::Copy), format!("Von {from} in die Zwischenablage gelegt."));
+                            ctx.toast(Some(Icon::Copy), crate::tf!("Von {} in die Zwischenablage gelegt.", from));
                         }
                     }
                     for l in links {
-                        self.airdrop_note(Icon::Link, Color::BLUE, format!("Link von {from}: {l}"), None, Some(l));
+                        self.airdrop_note(Icon::Link, Color::BLUE, crate::tf!("Link von {}: {}", from, l), None, Some(l));
                     }
                     if !paths.is_empty() {
-                        ctx.toast(Some(Icon::Download), format!("{} von {from} empfangen.", count(paths.len(), "Datei", "Dateien")));
+                        ctx.toast(Some(Icon::Download), crate::tf!("{} von {} empfangen.", count(paths.len(), tr("Datei"), tr("Dateien")), from));
                     }
                     for p in paths {
                         let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        self.airdrop_note(Icon::Download, GREEN, format!("{name} von {from}"), Some(p), None);
+                        self.airdrop_note(Icon::Download, GREEN, crate::tf!("{} von {}", name, from), Some(p), None);
                     }
                 }
                 Event::Sent { to, count: n } => {
                     self.ad.progress = None;
                     forget_clipboard_file();
-                    ctx.toast(Some(Icon::Check), format!("An {to} gesendet."));
-                    self.airdrop_note(Icon::Share, GREEN, format!("{} an {to} gesendet", count(n, "Objekt", "Objekte")), None, None);
+                    ctx.toast(Some(Icon::Check), crate::tf!("An {} gesendet.", to));
+                    self.airdrop_note(Icon::Share, GREEN, crate::tf!("{} an {} gesendet", count(n, tr("Objekt"), tr("Objekte")), to), None, None);
                     self.ad.outbox.clear();
                 }
                 Event::Failed { peer, what } => {
@@ -263,12 +264,12 @@ impl WinMacApp {
             self.ad.funk_there = funk::installed();
             self.ad.funk = match r {
                 Err(e) => Funk::Failed(e),
-                Ok(()) if on != self.ad.funk_there => Funk::Failed(if on { "nekodrop meldet Erfolg, sein Dienst ist aber nicht da.".into() } else { "nekodrop ist noch da. Vielleicht braucht Windows einen Neustart.".into() }),
+                Ok(()) if on != self.ad.funk_there => Funk::Failed(if on { tr("nekodrop meldet Erfolg, sein Dienst ist aber nicht da.").into() } else { tr("nekodrop ist noch da. Vielleicht braucht Windows einen Neustart.").into() }),
                 Ok(()) => Funk::Idle,
             };
             self.ad.funk_rx = None;
             self.ad.funk_checked = Some(std::time::Instant::now());
-            ctx.toast(Some(Icon::Wifi), if matches!(self.ad.funk, Funk::Failed(_)) { "AirDrop-Funk: Das hat nicht geklappt.".to_string() } else if on { "AirDrop-Funk ist eingerichtet.".to_string() } else { "AirDrop-Funk ist entfernt, das WLAN gehört wieder Windows.".to_string() });
+            ctx.toast(Some(Icon::Wifi), if matches!(self.ad.funk, Funk::Failed(_)) { tr("AirDrop-Funk: Das hat nicht geklappt.").to_string() } else if on { tr("AirDrop-Funk ist eingerichtet.").to_string() } else { tr("AirDrop-Funk ist entfernt, das WLAN gehört wieder Windows.").to_string() });
         }
         // look for the service now and then, only while the page is open
         if self.page == PAGE_AIRDROP && self.ad.funk_checked.is_none_or(|t| t.elapsed().as_secs() >= 5) {
@@ -296,7 +297,7 @@ impl WinMacApp {
             } else if self.ad.link_since.is_some_and(|t| t.elapsed().as_secs() >= 600) {
                 l.want(false);
                 self.ad.link_since = None;
-                ctx.toast(Some(Icon::Wifi), "AirDrop-Funk pausiert, das WLAN ist wieder da.".to_string());
+                ctx.toast(Some(Icon::Wifi), tr("AirDrop-Funk pausiert, das WLAN ist wieder da.").to_string());
             }
         }
     }
@@ -305,13 +306,13 @@ impl WinMacApp {
         if !self.ad.funk_ask {
             return;
         }
-        let text = format!(
+        let text = crate::tf!(
             "WinMac richtet das mitgelieferte nekodrop {} ein. Windows fragt dafür nach Administratorrechten.\n\n\
              nekodrop ist ein fremdes Open-Source-Programm. Es übernimmt den WLAN-Treiber dieses PCs und läuft als Systemdienst. \
              Dabei kann das WLAN kurz ausfallen. Der Schalter entfernt es auch wieder und gibt das WLAN an Windows zurück.",
             funk::VERSION
         );
-        let picked = alert(ctx, Id::new("airdrop_funk"), &mut self.ad.funk_ask, "AirDrop-Funk einschalten?", &text, &["Abbrechen", "Einschalten"]);
+        let picked = alert(ctx, Id::new("airdrop_funk"), &mut self.ad.funk_ask, tr("AirDrop-Funk einschalten?"), &text, &[tr("Abbrechen"), tr("Einschalten")]);
         if picked.is_some() {
             self.ad.funk_ask = false;
             if picked == Some(1) {
@@ -341,13 +342,13 @@ impl WinMacApp {
             self.ad.ask_shown = true;
             self.ad.ask_open = true;
         }
-        let what = if r.files.is_empty() { count(r.links.len(), "Link", "Links") } else { count(r.files.len(), "Datei", "Dateien") };
+        let what = if r.files.is_empty() { count(r.links.len(), tr("Link"), tr("Links")) } else { count(r.files.len(), tr("Datei"), tr("Dateien")) };
         let mut names: Vec<&str> = r.files.iter().chain(&r.links).map(String::as_str).take(4).collect();
         if r.files.len() + r.links.len() > 4 {
             names.push("…");
         }
-        let title = format!("„{}“ möchte dir {what} senden", r.from);
-        let picked = alert(ctx, Id::new("airdrop_ask"), &mut self.ad.ask_open, &title, &names.join("\n"), &["Ablehnen", "Annehmen"]);
+        let title = crate::tf!("„{}“ möchte dir {} senden", r.from, what);
+        let picked = alert(ctx, Id::new("airdrop_ask"), &mut self.ad.ask_open, &title, &names.join("\n"), &[tr("Ablehnen"), tr("Annehmen")]);
         if picked.is_some() || !self.ad.ask_open {
             if let Some(r) = self.ad.asks.pop_front() {
                 let _ = r.answer.send(picked == Some(1));
@@ -360,7 +361,7 @@ impl WinMacApp {
 
     pub(super) fn page_airdrop(&mut self, ui: &mut Ui) {
         ui.heading("AirDrop");
-        ui.secondary("Dateien mit Geräten in der Nähe austauschen, ohne Kabel und ohne Konto.");
+        ui.secondary(tr("Dateien mit Geräten in der Nähe austauschen, ohne Kabel und ohne Konto."));
         ui.space(6.0);
 
         let running = self.ad.service.is_some();
@@ -370,29 +371,29 @@ impl WinMacApp {
         let folder = inbox();
         let mut rename = false;
 
-        section(ui, "Dieser PC", |ui| {
-            SettingsRow::new("Sichtbar und empfangsbereit").icon(Icon::Share, Color::BLUE).show(ui, |ui| {
+        section(ui, tr("Dieser PC"), |ui| {
+            SettingsRow::new(tr("Sichtbar und empfangsbereit")).icon(Icon::Share, Color::BLUE).show(ui, |ui| {
                 let r = ui.add(Toggle::new(&mut on));
                 ui.ctx.access_label(r.id, "AirDrop");
             });
-            SettingsRow::new("Name").icon(Icon::User, Color::INDIGO).show(ui, |ui| {
+            SettingsRow::new(tr("Name")).icon(Icon::User, Color::INDIGO).show(ui, |ui| {
                 let wanted = self.ad.name.trim();
                 let differs = shown_as.as_deref().is_some_and(|s| !wanted.is_empty() && s != wanted);
-                if differs && ui.add(Button::new("Übernehmen").small()).clicked() {
+                if differs && ui.add(Button::new(tr("Übernehmen")).small()).clicked() {
                     rename = true;
                 }
-                let hint = pc_name();
+                let hint = if std::env::var_os("WINMAC_DEMO").is_some() { "My PC".to_string() } else { pc_name() };
                 ui.add(TextEdit::new(&mut self.ad.name).hint(&hint).width(220.0));
             });
-            SettingsRow::new("Empfangene Dateien").icon(Icon::Folder, Color::TEAL).show(ui, |ui| {
-                if ui.add(Button::new("Ordner öffnen").icon(Icon::Folder)).clicked() {
+            SettingsRow::new(tr("Empfangene Dateien")).icon(Icon::Folder, Color::TEAL).show(ui, |ui| {
+                if ui.add(Button::new(tr("Ordner öffnen")).icon(Icon::Folder)).clicked() {
                     let _ = std::fs::create_dir_all(&folder);
                     open_in_explorer(&folder);
                 }
             });
-            ui.caption(&folder.display().to_string());
+            ui.caption(&crate::ui::shown_path(&folder));
             let clip = self.settings.airdrop_clipboard;
-            SettingsRow::new("Empfangenen Text und Links in die Zwischenablage legen").icon(Icon::Copy, Color::INDIGO).show(ui, |ui| {
+            SettingsRow::new(tr("Empfangenen Text und Links in die Zwischenablage legen")).icon(Icon::Copy, Color::INDIGO).show(ui, |ui| {
                 ui.add(Toggle::new(&mut self.settings.airdrop_clipboard));
             });
             if clip != self.settings.airdrop_clipboard {
@@ -407,7 +408,7 @@ impl WinMacApp {
                     _ => there || self.ad.funk_ask,
                 };
                 let was = on;
-                SettingsRow::new("AirDrop-Funk für iPhone, iPad und Mac (nekodrop)").icon(Icon::Wifi, Color::ORANGE).show(ui, |ui| {
+                SettingsRow::new(tr("AirDrop-Funk für iPhone, iPad und Mac (nekodrop)")).icon(Icon::Wifi, Color::ORANGE).show(ui, |ui| {
                     if working {
                         ui.add(Spinner::new().size(16.0));
                     }
@@ -425,14 +426,14 @@ impl WinMacApp {
                     }
                 }
                 if let Funk::Failed(e) = &self.ad.funk {
-                    ui.caption(&format!("Das hat nicht geklappt: {e}"));
+                    ui.caption(&crate::tf!("Das hat nicht geklappt: {}", e));
                 }
                 ui.caption(match (&self.ad.funk, there, radio.awdl) {
-                    (Funk::Working(true), ..) => "nekodrop wird eingerichtet. Windows fragt nach Administratorrechten; das WLAN kann kurz ausfallen.",
-                    (Funk::Working(false), ..) => "nekodrop wird entfernt. Windows fragt nach Administratorrechten.",
-                    (_, true, true) => "Eingeschaltet: Die Funkverbindung (awdl0) steht, WinMac benutzt sie.",
-                    (_, true, false) => "Eingerichtet. WinMac steuert den Funk selbst: Schalte AirDrop oben ein, dann steht unter „Verbindung“, ob Apple-Geräte diesen PC gerade sehen.",
-                    _ => "Apple-Geräte benutzen für AirDrop eine eigene Funkverbindung (AWDL), für die Windows keinen Treiber hat. WinMac bringt dafür das Open-Source-Programm nekodrop mit; der Schalter richtet es ein und entfernt es wieder. Ohne es findet WinMac nur Geräte im selben Netzwerk: andere PCs mit WinMac oder OpenDrop.",
+                    (Funk::Working(true), ..) => tr("nekodrop wird eingerichtet. Windows fragt nach Administratorrechten; das WLAN kann kurz ausfallen."),
+                    (Funk::Working(false), ..) => tr("nekodrop wird entfernt. Windows fragt nach Administratorrechten."),
+                    (_, true, true) => tr("Eingeschaltet: Die Funkverbindung (awdl0) steht, WinMac benutzt sie."),
+                    (_, true, false) => tr("Eingerichtet. WinMac steuert den Funk selbst: Schalte AirDrop oben ein, dann steht unter „Verbindung“, ob Apple-Geräte diesen PC gerade sehen."),
+                    _ => tr("Apple-Geräte benutzen für AirDrop eine eigene Funkverbindung (AWDL), für die Windows keinen Treiber hat. WinMac bringt dafür das Open-Source-Programm nekodrop mit; der Schalter richtet es ein und entfernt es wieder. Ohne es findet WinMac nur Geräte im selben Netzwerk: andere PCs mit WinMac oder OpenDrop."),
                 });
             }
         });
@@ -456,24 +457,24 @@ impl WinMacApp {
                 let r = ui.allocate(vec2(48.0, 48.0));
                 let col = ui.surface.secondary_color();
                 ui.painter().icon(r.center(), 40.0, Icon::Share, col);
-                ui.subheading("AirDrop ist aus");
-                ui.secondary("Schalte es oben ein, damit andere Geräte diesen PC sehen und du senden kannst.");
+                ui.subheading(tr("AirDrop ist aus"));
+                ui.secondary(tr("Schalte es oben ein, damit andere Geräte diesen PC sehen und du senden kannst."));
                 ui.space(10.0);
             });
             return;
         }
 
-        section(ui, "Verbindung", |ui| {
+        section(ui, tr("Verbindung"), |ui| {
             let link = self.ad.link.as_ref().map(|l| (l.state(), l.wanted())).filter(|(s, _)| s.connected);
             match &link {
                 // the card serves Wi-Fi or AirDrop: the user says when
                 Some((s, wanted)) if s.on_demand => {
                     let mut on = *wanted;
-                    SettingsRow::new("Für iPhone, iPad und Mac sichtbar").icon(Icon::Wifi, Color::BLUE).show(ui, |ui| {
+                    SettingsRow::new(tr("Für iPhone, iPad und Mac sichtbar")).icon(Icon::Wifi, Color::BLUE).show(ui, |ui| {
                         if on && !radio.awdl {
                             ui.add(Spinner::new().size(16.0));
                         } else if on {
-                            badge(ui, "Bereit", GREEN);
+                            badge(ui, tr("Bereit"), GREEN);
                         }
                         ui.add(Toggle::new(&mut on));
                     });
@@ -485,38 +486,38 @@ impl WinMacApp {
                         ui.ctx.request_repaint();
                     }
                     ui.caption(&if on && radio.awdl {
-                        "Die Funkverbindung zu Apple-Geräten steht. Solange sie an ist, hat dieser PC kein WLAN. Nach 10 Minuten ohne Übertragung schaltet WinMac sie wieder aus.".to_string()
+                        tr("Die Funkverbindung zu Apple-Geräten steht. Solange sie an ist, hat dieser PC kein WLAN. Nach 10 Minuten ohne Übertragung schaltet WinMac sie wieder aus.").to_string()
                     } else if on {
-                        format!("Die WLAN-Karte ({}) wechselt zu AirDrop …{}", s.card, if s.detail.is_empty() { String::new() } else { format!(" {}", s.detail) })
+                        crate::tf!("Die WLAN-Karte ({}) wechselt zu AirDrop …{}", s.card, if s.detail.is_empty() { String::new() } else { format!(" {}", s.detail) })
                     } else {
-                        "Deine WLAN-Karte kann in diesem Netz nicht gleichzeitig WLAN und AirDrop. Zum Senden an ein iPhone oder Empfangen von dort hier einschalten: Der PC ist so lange offline, danach kommt das WLAN von selbst zurück.".to_string()
+                        tr("Deine WLAN-Karte kann in diesem Netz nicht gleichzeitig WLAN und AirDrop. Zum Senden an ein iPhone oder Empfangen von dort hier einschalten: Der PC ist so lange offline, danach kommt das WLAN von selbst zurück.").to_string()
                     });
                 }
                 _ => {
-                    SettingsRow::new("Funk zu iPhone, iPad und Mac").icon(Icon::Wifi, Color::BLUE).show(ui, |ui| {
-                        if radio.awdl { badge(ui, "Bereit", GREEN) } else { badge(ui, "Fehlt", ORANGE) }
+                    SettingsRow::new(tr("Funk zu iPhone, iPad und Mac")).icon(Icon::Wifi, Color::BLUE).show(ui, |ui| {
+                        if radio.awdl { badge(ui, tr("Bereit"), GREEN) } else { badge(ui, tr("Fehlt"), ORANGE) }
                     });
                 }
             }
-            SettingsRow::new("Bluetooth-Signal zum Aufwecken").icon(Icon::Bluetooth, Color::INDIGO).show(ui, |ui| {
-                if radio.bluetooth { badge(ui, "Aktiv", GREEN) } else { badge(ui, "Aus", ORANGE) }
+            SettingsRow::new(tr("Bluetooth-Signal zum Aufwecken")).icon(Icon::Bluetooth, Color::INDIGO).show(ui, |ui| {
+                if radio.bluetooth { badge(ui, tr("Aktiv"), GREEN) } else { badge(ui, tr("Aus"), ORANGE) }
             });
-            SettingsRow::new("Suche im Netzwerk").icon(Icon::Search, Color::TEAL).show(ui, |ui| {
-                if radio.network { badge(ui, "Läuft", GREEN) } else { badge(ui, "Aus", ORANGE) }
+            SettingsRow::new(tr("Suche im Netzwerk")).icon(Icon::Search, Color::TEAL).show(ui, |ui| {
+                if radio.network { badge(ui, tr("Läuft"), GREEN) } else { badge(ui, tr("Aus"), ORANGE) }
             });
         });
 
         let mut send_to: Option<Peer> = None;
-        section(ui, "Senden", |ui| {
+        section(ui, tr("Senden"), |ui| {
             if self.ad.outbox.is_empty() {
-                ui.secondary("Wähle Dateien oder ziehe sie in dieses Fenster. Danach auf ein Gerät klicken.");
+                ui.secondary(tr("Wähle Dateien oder ziehe sie in dieses Fenster. Danach auf ein Gerät klicken."));
             }
             let mut remove = None;
             for (i, p) in self.ad.outbox.iter().enumerate() {
                 let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.display().to_string());
-                let size = if p.is_dir() { "Ordner".to_string() } else { std::fs::metadata(p).map(|m| human_size(m.len())).unwrap_or_default() };
+                let size = if p.is_dir() { tr("Ordner").to_string() } else { std::fs::metadata(p).map(|m| human_size(m.len())).unwrap_or_default() };
                 SettingsRow::new(&name).icon(if p.is_dir() { Icon::Folder } else { Icon::Copy }, Color::BLUE).show(ui, |ui| {
-                    if ui.icon_button(Icon::Close).on_hover_text(ui, "Entfernen").clicked() {
+                    if ui.icon_button(Icon::Close).on_hover_text(ui, tr("Entfernen")).clicked() {
                         remove = Some(i);
                     }
                     ui.caption(&size);
@@ -526,17 +527,17 @@ impl WinMacApp {
                 self.ad.outbox.remove(i);
             }
             ui.horizontal(|ui| {
-                if ui.add(Button::new("Dateien wählen …").icon(Icon::Plus)).clicked() {
-                    for p in rfd::FileDialog::new().set_title("Dateien für AirDrop").pick_files().unwrap_or_default() {
+                if ui.add(Button::new(tr("Dateien wählen …")).icon(Icon::Plus)).clicked() {
+                    for p in rfd::FileDialog::new().set_title(tr("Dateien für AirDrop")).pick_files().unwrap_or_default() {
                         self.airdrop_dropped(&p);
                     }
                 }
-                if ui.add(Button::new("Ordner wählen …").icon(Icon::Folder)).clicked() {
-                    if let Some(p) = rfd::FileDialog::new().set_title("Ordner für AirDrop").pick_folder() {
+                if ui.add(Button::new(tr("Ordner wählen …")).icon(Icon::Folder)).clicked() {
+                    if let Some(p) = rfd::FileDialog::new().set_title(tr("Ordner für AirDrop")).pick_folder() {
                         self.airdrop_dropped(&p);
                     }
                 }
-                if ui.add(Button::new("Zwischenablage").icon(Icon::Copy)).clicked() {
+                if ui.add(Button::new(tr("Zwischenablage")).icon(Icon::Copy)).clicked() {
                     // the text goes as a small text file, which every device can take
                     let file = clipboard_file();
                     let dir = file.parent().map(Path::to_path_buf).unwrap_or_default();
@@ -545,28 +546,28 @@ impl WinMacApp {
                             self.ad.outbox.retain(|p| p != &file);
                             self.ad.outbox.push(file);
                         }
-                        _ => ui.ctx.toast(Some(Icon::Copy), "In der Zwischenablage ist kein Text.".to_string()),
+                        _ => ui.ctx.toast(Some(Icon::Copy), tr("In der Zwischenablage ist kein Text.").to_string()),
                     }
                 }
             });
         });
 
-        section(ui, "Geräte in der Nähe", |ui| {
+        section(ui, tr("Geräte in der Nähe"), |ui| {
             if self.ad.peers.is_empty() {
                 ui.horizontal(|ui| {
                     ui.add(Spinner::new().size(18.0));
-                    ui.secondary("Suche nach Geräten …");
+                    ui.secondary(tr("Suche nach Geräten …"));
                 });
-                ui.caption("Auf dem anderen Gerät muss AirDrop auf „Jeder“ stehen (iPhone: Kontrollzentrum, „Jeder für 10 Minuten“).");
+                ui.caption(tr("Auf dem anderen Gerät muss AirDrop auf „Jeder“ stehen (iPhone: Kontrollzentrum, „Jeder für 10 Minuten“)."));
             }
             let ready = !self.ad.outbox.is_empty() && self.ad.progress.is_none();
             for p in &self.ad.peers {
-                let how = if p.awdl { "über Apple-Funk" } else { "im Netzwerk" };
+                let how = if p.awdl { tr("über Apple-Funk") } else { tr("im Netzwerk") };
                 let kind = if p.model.is_empty() { how.to_string() } else { format!("{}  ·  {how}", p.model) };
                 let phone = p.model.starts_with("iPhone") || p.model.starts_with("iPad");
                 SettingsRow::new(&p.name).icon(if phone { Icon::Phone } else { Icon::Window }, Color::BLUE).show(ui, |ui| {
                     if ready {
-                        if ui.add(Button::new("Senden").icon(Icon::Share).prominent()).clicked() {
+                        if ui.add(Button::new(tr("Senden")).icon(Icon::Share).prominent()).clicked() {
                             send_to = Some(p.clone());
                         }
                     } else {
@@ -582,9 +583,9 @@ impl WinMacApp {
 
         if let Some((peer, done, total, sending)) = &self.ad.progress {
             let text = match (*sending, *total) {
-                (true, 0) => format!("Warte auf {peer} …"),
-                (true, t) => format!("Sende an {peer}: {} von {}", human_size(*done), human_size(t)),
-                (false, _) => format!("Empfange von {peer}: {}", human_size(*done)),
+                (true, 0) => crate::tf!("Warte auf {} …", peer),
+                (true, t) => crate::tf!("Sende an {}: {} von {}", peer, human_size(*done), human_size(t)),
+                (false, _) => crate::tf!("Empfange von {}: {}", peer, human_size(*done)),
             };
             ui.card(|ui| {
                 ui.horizontal(|ui| {
@@ -598,16 +599,16 @@ impl WinMacApp {
         }
 
         if !self.ad.log.is_empty() {
-            section(ui, "Verlauf", |ui| {
+            section(ui, tr("Verlauf"), |ui| {
                 for l in &self.ad.log {
                     SettingsRow::new(&l.text).icon(l.icon, l.color).show(ui, |ui| {
                         if let Some(p) = &l.path {
-                            if ui.add(Button::new("Zeigen").icon(Icon::Folder).small()).clicked() {
+                            if ui.add(Button::new(tr("Zeigen")).icon(Icon::Folder).small()).clicked() {
                                 let _ = std::process::Command::new("explorer").arg("/select,").arg(p).spawn();
                             }
                         }
                         if let Some(u) = &l.link {
-                            if ui.add(Button::new("Öffnen").icon(Icon::Link).small()).clicked() {
+                            if ui.add(Button::new(tr("Öffnen")).icon(Icon::Link).small()).clicked() {
                                 open_link(u);
                             }
                         }

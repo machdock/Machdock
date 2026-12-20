@@ -137,17 +137,17 @@ pub fn lookup(repo: &str) -> Result<Option<WindowsAsset>> {
     let mut r = match agent.get(format!("https://api.github.com/repos/{repo}/releases?per_page=10")).call() {
         Ok(r) => r,
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
-        Err(ureq::Error::StatusCode(403 | 429)) => bail!("GitHub lässt gerade keine weiteren Anfragen zu – bitte später noch einmal versuchen."),
-        Err(e) => return Err(e).context("GitHub ist nicht erreichbar"),
+        Err(ureq::Error::StatusCode(403 | 429)) => bail!("{}", crate::i18n::tr("GitHub lässt gerade keine weiteren Anfragen zu – bitte später noch einmal versuchen.")),
+        Err(e) => return Err(e).context(crate::i18n::tr("GitHub ist nicht erreichbar")),
     };
-    let text = r.body_mut().with_config().limit(16 << 20).read_to_string().context("Antwort von GitHub unvollständig")?;
-    Ok(pick_asset(repo, &serde_json::from_str(&text).context("Unerwartete Antwort von GitHub")?))
+    let text = r.body_mut().with_config().limit(16 << 20).read_to_string().context(crate::i18n::tr("Antwort von GitHub unvollständig"))?;
+    Ok(pick_asset(repo, &serde_json::from_str(&text).context(crate::i18n::tr("Unerwartete Antwort von GitHub"))?))
 }
 
 /// Downloads the asset into `dir` and checks size and (if GitHub publishes one) SHA-256.
 pub fn download(a: &WindowsAsset, dir: &Path, progress: &dyn Fn(Progress)) -> Result<PathBuf> {
     if !a.is_installer() {
-        bail!("Unerwarteter Dateiname: {}", a.name);
+        bail!("{}", crate::tf!("Unerwarteter Dateiname: {}", a.name));
     }
     fetch(&a.url, &a.name, a.size, a.sha256.as_deref(), dir, progress)
 }
@@ -163,9 +163,9 @@ pub fn fetch(url: &str, name: &str, size: u64, sha256: Option<&str>, dir: &Path,
     }
     let a = A { name, url, size, sha256 };
     if a.name.contains(['/', '\\', ':']) || a.name.starts_with('.') || !a.url.starts_with("https://") {
-        bail!("Unerwarteter Dateiname: {}", a.name);
+        bail!("{}", crate::tf!("Unerwarteter Dateiname: {}", a.name));
     }
-    std::fs::create_dir_all(dir).context("Download-Ordner konnte nicht angelegt werden")?;
+    std::fs::create_dir_all(dir).context(crate::i18n::tr("Download-Ordner konnte nicht angelegt werden"))?;
     let dest = dir.join(a.name);
     if let (Some(want), Ok(old)) = (a.sha256, std::fs::read(&dest)) {
         if old.len() as u64 == a.size && Sha256::digest(&old).iter().map(|b| format!("{b:02x}")).collect::<String>() == want {
@@ -173,11 +173,11 @@ pub fn fetch(url: &str, name: &str, size: u64, sha256: Option<&str>, dir: &Path,
         }
     }
     let part = dir.join(format!("{}.part", a.name));
-    progress(Progress::Status(format!("{} wird heruntergeladen …", a.name)));
+    progress(Progress::Status(crate::tf!("{} wird heruntergeladen …", a.name)));
     let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("WinMac").build().into();
-    let mut resp = agent.get(a.url).call().with_context(|| format!("Download fehlgeschlagen: {}", a.url))?;
+    let mut resp = agent.get(a.url).call().with_context(|| crate::tf!("Download fehlgeschlagen: {}", a.url))?;
     let mut reader = resp.body_mut().with_config().limit(a.size + 1).reader();
-    let mut out = std::fs::File::create(&part).context("Datei konnte nicht angelegt werden")?;
+    let mut out = std::fs::File::create(&part).context(crate::i18n::tr("Datei konnte nicht angelegt werden"))?;
     let (mut h, mut done, mut buf) = (Sha256::new(), 0u64, vec![0u8; 1 << 16]);
     let copied: Result<()> = loop {
         match reader.read(&mut buf) {
@@ -197,8 +197,8 @@ pub fn fetch(url: &str, name: &str, size: u64, sha256: Option<&str>, dir: &Path,
     let hash: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
     if copied.is_err() || done != a.size || a.sha256.is_some_and(|w| w != hash) {
         let _ = std::fs::remove_file(&part);
-        copied.context("Download abgebrochen")?;
-        bail!("Größe oder Prüfsumme von {} stimmt nicht – Download verworfen.", a.name);
+        copied.context(crate::i18n::tr("Download abgebrochen"))?;
+        bail!("{}", crate::tf!("Größe oder Prüfsumme von {} stimmt nicht – Download verworfen.", a.name));
     }
     let _ = std::fs::remove_file(&dest);
     std::fs::rename(&part, &dest)?;
@@ -209,7 +209,7 @@ pub fn fetch(url: &str, name: &str, size: u64, sha256: Option<&str>, dir: &Path,
 pub fn launch_installer(p: &Path) -> Result<()> {
     let msi = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("msi"));
     let spawned = if msi { std::process::Command::new("msiexec").arg("/i").arg(p).spawn() } else { std::process::Command::new("explorer").arg(p).spawn() };
-    spawned.map(|_| ()).with_context(|| format!("{} konnte nicht gestartet werden", p.display()))
+    spawned.map(|_| ()).with_context(|| crate::tf!("{} konnte nicht gestartet werden", p.display()))
 }
 
 #[cfg(test)]

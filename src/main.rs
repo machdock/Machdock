@@ -18,6 +18,8 @@ mod pybrain;
 mod runcmd;
 mod ui;
 mod update;
+#[macro_use]
+mod i18n;
 mod winget;
 
 #[cfg(test)]
@@ -25,8 +27,20 @@ mod tests;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    // WINMAC_LANG picks the language for one start (tests, pictures)
+    i18n::set(&std::env::var("WINMAC_LANG").unwrap_or_else(|_| ui::language_setting()));
     if args.get(1).map(String::as_str) == Some("--run") {
         std::process::exit(runcmd::run_cli(&args[2..]));
+    }
+    // the texts of the "Entdecken" page, for the translators
+    if args.get(1).map(String::as_str) == Some("--catalog-texts") {
+        let mut all: Vec<&str> = Vec::new();
+        for c in catalog::CATEGORIES {
+            all.push(c.name);
+            all.extend(c.apps.iter().map(|a| a.about));
+        }
+        println!("{}", serde_json::to_string(&all).unwrap_or_default());
+        return;
     }
     if args.get(1).map(String::as_str) == Some("--survey") {
         for f in &args[2..] {
