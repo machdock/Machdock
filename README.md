@@ -5,6 +5,8 @@
 
 ![Machdock](docs/open.png)
 
+**[Watch the one-minute intro on YouTube](https://youtu.be/YOKjihg9FQQ)**
+
 
 Machdock is a single Windows program written in Rust. It reads Apple disk images itself (HFS+ and APFS, no extra tools), looks into the app bundles and picks the best way to run each app. For native Mac programs it brings its own runtime: it loads the Mach-O program, provides the system libraries and the Objective-C and Swift runtimes on top of Win32, and for apps built only for Apple chips it runs the arm64 code in an emulator.
 
