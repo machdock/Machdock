@@ -371,8 +371,8 @@ fn fat(slices: &[(u32, Vec<u8>)]) -> Vec<u8> {
 
 #[test]
 fn child_entry() {
-    let Ok(p) = std::env::var("WINMAC_MACRT_CHILD") else { return };
-    let args: Vec<String> = std::env::var("WINMAC_MACRT_ARGS")
+    let Ok(p) = std::env::var("MACHDOCK_MACRT_CHILD") else { return };
+    let args: Vec<String> = std::env::var("MACHDOCK_MACRT_ARGS")
         .unwrap_or_default()
         .split('\x1f')
         .filter(|s| !s.is_empty())
@@ -395,21 +395,21 @@ struct Out {
 }
 
 fn run_child(name: &str, bin: &[u8], args: &[&str], stdin: &[u8], slide: bool) -> Out {
-    let dir = std::env::temp_dir().join("winmac_macrt_tests");
+    let dir = std::env::temp_dir().join("machdock_macrt_tests");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}-{}", std::process::id()));
     std::fs::write(&path, bin).unwrap();
     let mut cmd = Command::new(std::env::current_exe().unwrap());
     cmd.args(["--exact", "macrt::tests::child_entry", "--nocapture", "--test-threads=1", "-q"])
-        .env("WINMAC_MACRT_CHILD", &path)
-        .env("WINMAC_MACRT_ARGS", args.join("\x1f"))
+        .env("MACHDOCK_MACRT_CHILD", &path)
+        .env("MACHDOCK_MACRT_ARGS", args.join("\x1f"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     if slide {
-        cmd.env("WINMAC_MACRT_FORCE_SLIDE", "1");
+        cmd.env("MACHDOCK_MACRT_FORCE_SLIDE", "1");
     } else {
-        cmd.env_remove("WINMAC_MACRT_FORCE_SLIDE");
+        cmd.env_remove("MACHDOCK_MACRT_FORCE_SLIDE");
     }
     let mut child = cmd.spawn().unwrap();
     child.stdin.take().unwrap().write_all(stdin).unwrap();
@@ -577,9 +577,9 @@ fn unknown_import_traps() {
     let o = run_child("trap", &bin, &[], b"", false);
     assert_eq!(o.code, 134);
     assert!(o.stdout.contains("vorher\n"), "output before the trap must be flushed");
-    assert!(o.stderr.contains("WinMac-Runtime: nicht unterstützte macOS-Funktion: frobnicate"), "{}", o.stderr);
+    assert!(o.stderr.contains("Machdock-Runtime: nicht unterstützte macOS-Funktion: frobnicate"), "{}", o.stderr);
 
-    let path = std::env::temp_dir().join(format!("winmac_macrt_trap_{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("machdock_macrt_trap_{}", std::process::id()));
     std::fs::write(&path, &bin).unwrap();
     let i = inspect(&path).unwrap();
     let _ = std::fs::remove_file(&path);
@@ -689,7 +689,7 @@ fn argv_and_stdin() {
 // ------------------------------------------------------------------ inspect
 
 fn inspect_bytes(name: &str, b: &[u8]) -> Inspection {
-    let path = std::env::temp_dir().join(format!("winmac_macrt_{name}_{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("machdock_macrt_{name}_{}", std::process::id()));
     std::fs::write(&path, b).unwrap();
     let r = inspect(&path).unwrap();
     let _ = std::fs::remove_file(&path);
@@ -850,12 +850,12 @@ fn table_names() {
     assert!(lookup("_NSApplicationMain").is_none());
 }
 
-/// Writes a demo `Hallo.app` (x86_64 Mach-O that prints a greeting) to `WINMAC_EMIT_DEMO`.
+/// Writes a demo `Hallo.app` (x86_64 Mach-O that prints a greeting) to `MACHDOCK_EMIT_DEMO`.
 #[test]
 fn emit_demo_app() {
-    let Some(dir) = std::env::var_os("WINMAC_EMIT_DEMO") else { return };
+    let Some(dir) = std::env::var_os("MACHDOCK_EMIT_DEMO") else { return };
     let mut p = Prog::new(Mode::ChainedOffset);
-    let msg = p.s("Hallo aus macOS! Dieses Intel-Mac-Programm laeuft gerade nativ unter Windows - dank WinMac-Runtime.");
+    let msg = p.s("Hallo aus macOS! Dieses Intel-Mac-Programm laeuft gerade nativ unter Windows - dank Machdock-Runtime.");
     let fmt = p.s("2 + 3 = %d, Pi ~ %.4f\n");
     let pi = p.f64c(std::f64::consts::PI);
     let puts = p.slot(Fix::Bind("_puts"));
@@ -876,7 +876,7 @@ fn emit_demo_app() {
     std::fs::write(app.join("Info.plist"), r#"<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>Hallo</string>
-<key>CFBundleIdentifier</key><string>de.winmac.hallo</string>
+<key>CFBundleIdentifier</key><string>de.machdock.hallo</string>
 <key>CFBundleName</key><string>Hallo</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 </dict></plist>"#).unwrap();
@@ -885,15 +885,15 @@ fn emit_demo_app() {
 // ------------------------------------------------------------------ Objective-C test apps
 //
 // Built from src/macrt/testapps with `zig cc` when a zig binary is available
-// (env WINMAC_ZIG or `zig` on PATH); skipped otherwise.
+// (env MACHDOCK_ZIG or `zig` on PATH); skipped otherwise.
 
 fn zig() -> Option<PathBuf> {
-    let z = std::env::var_os("WINMAC_ZIG").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("zig"));
+    let z = std::env::var_os("MACHDOCK_ZIG").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("zig"));
     let ok = Command::new(&z).arg("version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
     if ok {
         Some(z)
     } else {
-        eprintln!("zig nicht gefunden (WINMAC_ZIG setzen) – Objective-C-Testprogramme übersprungen");
+        eprintln!("zig nicht gefunden (MACHDOCK_ZIG setzen) – Objective-C-Testprogramme übersprungen");
         None
     }
 }
@@ -901,7 +901,7 @@ fn zig() -> Option<PathBuf> {
 fn build_objc(name: &str, src: &str, arc: bool, gui: bool) -> Option<PathBuf> {
     let z = zig()?;
     let apps = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/macrt/testapps");
-    let dir = std::env::temp_dir().join("winmac_macrt_objc");
+    let dir = std::env::temp_dir().join("machdock_macrt_objc");
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join(name);
     let mut cmd = Command::new(z);
@@ -924,10 +924,10 @@ fn build_objc(name: &str, src: &str, arc: bool, gui: bool) -> Option<PathBuf> {
 fn run_path(path: &Path, envs: &[(&str, &str)]) -> Out {
     let mut cmd = Command::new(std::env::current_exe().unwrap());
     cmd.args(["--exact", "macrt::tests::child_entry", "--nocapture", "--test-threads=1", "-q"])
-        .env("WINMAC_MACRT_CHILD", path)
-        .env_remove("WINMAC_MACRT_ARGS")
-        .env_remove("WINMAC_GUI_SCRIPT")
-        .env_remove("WINMAC_GUI_HIDDEN")
+        .env("MACHDOCK_MACRT_CHILD", path)
+        .env_remove("MACHDOCK_MACRT_ARGS")
+        .env_remove("MACHDOCK_GUI_SCRIPT")
+        .env_remove("MACHDOCK_GUI_HIDDEN")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -974,7 +974,7 @@ fn objc_foundation_app_arc_and_mrc() {
 
 #[test]
 fn objc_unrecognized_selector_is_reported() {
-    let dir = std::env::temp_dir().join("winmac_macrt_objc");
+    let dir = std::env::temp_dir().join("machdock_macrt_objc");
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("unrec.m");
     std::fs::write(
@@ -994,7 +994,7 @@ fn objc_gui_hallo_fenster() {
     let Some(p) = build_objc("b_hallo", "b_hallo.m", true, true) else { return };
     let i = inspect(&p).unwrap();
     assert!(i.runnable, "{:?}", i.reason);
-    let o = run_path(&p, &[("WINMAC_GUI_SCRIPT", "dump;click:Klick mich;click:Klick mich;dump;menu:Hallo Fenster beenden")]);
+    let o = run_path(&p, &[("MACHDOCK_GUI_SCRIPT", "dump;click:Klick mich;click:Klick mich;dump;menu:Hallo Fenster beenden")]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(o.stdout.contains("window \"Hallo von macOS\" 360x160 sichtbar"), "{}", o.stdout);
     assert!(o.stdout.contains("NSTextField label \"Noch nicht geklickt\" (20, 100, 320, 24)"));
@@ -1009,7 +1009,7 @@ fn objc_gui_rechner_last_window_close() {
     let Some(p) = build_objc("c_rechner", "c_rechner.m", false, true) else { return };
     let o = run_path(
         &p,
-        &[("WINMAC_GUI_SCRIPT", "type:0=12;click:+;type:0=30;click:=;click:Ganzzahlig;dump;menu:Info …;close")],
+        &[("MACHDOCK_GUI_SCRIPT", "type:0=12;click:+;type:0=30;click:=;click:Ganzzahlig;dump;menu:Info …;close")],
     );
     assert_eq!(o.code, 0, "{}", o.stderr);
     for want in [

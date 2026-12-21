@@ -43,7 +43,7 @@ fn on(b: u64) -> bool {
 
 // ---------------------------------------------------------------- painting
 
-/// Window procedures of the system's buttons and combo boxes, which WinMac only repaints.
+/// Window procedures of the system's buttons and combo boxes, which Machdock only repaints.
 static PROCS: [std::sync::atomic::AtomicUsize; 2] = [const { std::sync::atomic::AtomicUsize::new(0) }; 2];
 
 /// Gives a system button or combo box the look of a Mac control; its behaviour stays.
@@ -1537,7 +1537,7 @@ fn tab_bar(o: Id, items: &[Id]) {
         put(o, "tabBar", bar);
         add_subview(o, bar);
         send1(bar, sel!("setTarget:"), o);
-        send1(bar, sel!("setAction:"), sel!("_winmacTab:"));
+        send1(bar, sel!("setAction:"), sel!("_machdockTab:"));
     }
     let (f, i) = vread(o, |d| (d.frame, d.selected));
     let segs: Vec<Segment> = items.iter().map(|&t| Segment { label: label_of(t), ..Default::default() }).collect();
@@ -1746,7 +1746,7 @@ pub fn tab_toolbar(w: Id, vc: Id) {
             d.image = img;
             d.tag = i as i64;
             d.target = vc;
-            d.action = sel!("_winmacTabItem:");
+            d.action = sel!("_machdockTabItem:");
         });
         let x = ar(create_instance(host_class("NSToolbarItem"), 0));
         put(x, "identifier", get(it, "identifier"));
@@ -2961,7 +2961,7 @@ extern "sysv64" fn t3_rotation(angle: f64, x: f64, y: f64, z: f64) -> Transform3
         0.0, 0.0, 0.0, 1.0,
     ])
 }
-/// Screen readers get no frames from WinMac; the rectangle itself is enough for the caller.
+/// Screen readers get no frames from Machdock; the rectangle itself is enough for the caller.
 extern "sysv64" fn ax_frame(_v: Id, r: Rect) -> Rect {
     r
 }
@@ -3332,7 +3332,7 @@ extern "sysv64" fn pa_run(o: Id, _s: Sel) -> i64 {
     if test_mode() {
         out_line("[dialog] Dateiauswahl");
         // tests name the file the dialog would have returned
-        let pick = std::env::var("WINMAC_TEST_PICK").unwrap_or_default();
+        let pick = std::env::var("MACHDOCK_TEST_PICK").unwrap_or_default();
         let ok = !pick.is_empty();
         panel(o, |p| p.picked = if ok { vec![pick.into()] } else { Vec::new() });
         return ok as i64;
@@ -3636,7 +3636,7 @@ pub fn script(cmd: &str, arg: &str) {
         }
         "tab" => {
             let n: i64 = arg.parse().unwrap_or(0);
-            let b = all_views().into_iter().map(|e| e.1).find(|&v| vread(v, |d| d.img_pos == 5 && d.tag == n && d.action == sel!("_winmacTabItem:")));
+            let b = all_views().into_iter().map(|e| e.1).find(|&v| vread(v, |d| d.img_pos == 5 && d.tag == n && d.action == sel!("_machdockTabItem:")));
             match b {
                 Some(b) => click_control(b, false),
                 None => {
@@ -3820,7 +3820,7 @@ pub fn extend(defs: &mut Vec<ClassDef>) {
     });
     cls!("NSTabView": "NSView", class {} inst {
         "tabViewItems" => tb_items, "addTabViewItem:" => tb_add, "numberOfTabViewItems" => tb_count, "tabViewItemAtIndex:" => tb_at, "selectedTabViewItem" => tb_selected, "indexOfTabViewItem:" => tb_index,
-        "selectTabViewItemAtIndex:" => tb_select_at, "selectTabViewItem:" => tb_select, "selectTabViewItemWithIdentifier:" => tb_select_id, "_winmacTab:" => tb_from_bar,
+        "selectTabViewItemAtIndex:" => tb_select_at, "selectTabViewItem:" => tb_select, "selectTabViewItemWithIdentifier:" => tb_select_id, "_machdockTab:" => tb_from_bar,
         "delegate" => t_delegate, "setDelegate:" => t_set_delegate, "setTabViewType:" => nothing, "setDrawsBackground:" => nothing, "setTabPosition:" => nothing,
     });
     cls!("NSToolbar": "NSObject", class {} inst { "insertItemWithItemIdentifier:atIndex:" => nothing });
@@ -3830,7 +3830,7 @@ pub fn extend(defs: &mut Vec<ClassDef>) {
     });
     cls!("NSTabViewController": "NSViewController", class {} inst {
         "loadView" => tc_load, "tabView" => tc_tab_view, "setTabView:" => tc_set_tab_view, "tabViewItems" => tc_items, "setTabViewItems:" => tc_set_items, "addTabViewItem:" => tc_add,
-        "selectedTabViewItemIndex" => tc_index, "setSelectedTabViewItemIndex:" => tc_select, "setTabStyle:" => tc_set_style, "_winmacTabItem:" => tc_from_bar,
+        "selectedTabViewItemIndex" => tc_index, "setSelectedTabViewItemIndex:" => tc_select, "setTabStyle:" => tc_set_style, "_machdockTabItem:" => tc_from_bar,
         "transitionFromViewController:toViewController:options:completionHandler:" => tc_transition, "tabView:willSelectTabViewItem:" => nothing,
         "tabView:didSelectTabViewItem:" => nothing, "setTransitionOptions:" => nothing, "setCanPropagateSelectedChildViewControllerTitle:" => nothing,
     });

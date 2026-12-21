@@ -133,7 +133,7 @@ fn pick_asset(repo: &str, releases: &serde_json::Value) -> Option<WindowsAsset> 
 
 /// Asks GitHub for an official Windows build of the app (metadata only).
 pub fn lookup(repo: &str) -> Result<Option<WindowsAsset>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("WinMac").timeout_global(Some(Duration::from_secs(20))).build().into();
+    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("Machdock").timeout_global(Some(Duration::from_secs(20))).build().into();
     let mut r = match agent.get(format!("https://api.github.com/repos/{repo}/releases?per_page=10")).call() {
         Ok(r) => r,
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
@@ -174,7 +174,7 @@ pub fn fetch(url: &str, name: &str, size: u64, sha256: Option<&str>, dir: &Path,
     }
     let part = dir.join(format!("{}.part", a.name));
     progress(Progress::Status(crate::tf!("{} wird heruntergeladen …", a.name)));
-    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("WinMac").build().into();
+    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("Machdock").build().into();
     let mut resp = agent.get(a.url).call().with_context(|| crate::tf!("Download fehlgeschlagen: {}", a.url))?;
     let mut reader = resp.body_mut().with_config().limit(a.size + 1).reader();
     let mut out = std::fs::File::create(&part).context(crate::i18n::tr("Datei konnte nicht angelegt werden"))?;

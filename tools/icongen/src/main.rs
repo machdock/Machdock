@@ -1,4 +1,4 @@
-// Renders the WinMac app icon (macOS Big Sur style) at 1024px and writes PNG + ICO.
+// Renders the Machdock app icon (macOS Big Sur style) at 1024px and writes PNG + ICO.
 #![allow(dead_code)]
 use image::{codecs::ico::{IcoEncoder, IcoFrame}, imageops::FilterType, ExtendedColorType, RgbaImage};
 

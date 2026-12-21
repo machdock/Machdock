@@ -27,8 +27,8 @@ mod tests;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    // WINMAC_LANG picks the language for one start (tests, pictures)
-    i18n::set(&std::env::var("WINMAC_LANG").unwrap_or_else(|_| ui::language_setting()));
+    // MACHDOCK_LANG picks the language for one start (tests, pictures)
+    i18n::set(&std::env::var("MACHDOCK_LANG").unwrap_or_else(|_| ui::language_setting()));
     if args.get(1).map(String::as_str) == Some("--run") {
         std::process::exit(runcmd::run_cli(&args[2..]));
     }
@@ -57,7 +57,7 @@ fn main() {
         let Some(dir) = args.get(2) else { std::process::exit(2) };
         if let Err(e) = coreapp::run(std::path::PathBuf::from(dir)) {
             rfd::MessageDialog::new()
-                .set_title("WinMac")
+                .set_title("Machdock")
                 .set_level(rfd::MessageLevel::Error)
                 .set_description(format!("Die App konnte nicht starten:\n{e}"))
                 .show();
@@ -68,7 +68,7 @@ fn main() {
         let Some(dir) = args.get(2) else { std::process::exit(2) };
         if let Err(e) = freefall::run(std::path::PathBuf::from(dir)) {
             rfd::MessageDialog::new()
-                .set_title("WinMac")
+                .set_title("Machdock")
                 .set_level(rfd::MessageLevel::Error)
                 .set_description(format!("Die App konnte nicht starten:\n{e}"))
                 .show();
@@ -77,9 +77,9 @@ fn main() {
     }
     if let Err(e) = ui::run() {
         rfd::MessageDialog::new()
-            .set_title("WinMac")
+            .set_title("Machdock")
             .set_level(rfd::MessageLevel::Error)
-            .set_description(format!("WinMac konnte nicht starten:\n{e}\n\nBitte aktualisiere den Grafiktreiber (DirectX 12 oder Vulkan wird benötigt)."))
+            .set_description(format!("Machdock konnte nicht starten:\n{e}\n\nBitte aktualisiere den Grafiktreiber (DirectX 12 oder Vulkan wird benötigt)."))
             .show();
     }
 }

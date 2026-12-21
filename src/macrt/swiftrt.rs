@@ -1,6 +1,6 @@
 //! Swift libraries for apps that rely on the ones in macOS.
 //!
-//! WinMac carries the open-source Swift libraries (from the swift.org toolchains), LLVM's C++
+//! Machdock carries the open-source Swift libraries (from the swift.org toolchains), LLVM's C++
 //! library, and its own SwiftUI, Combine, SwiftData and newer Foundation parts (`swiftui/`).
 
 use std::collections::HashMap;
@@ -33,7 +33,7 @@ fn set(arm: bool) -> &'static [(&'static str, &'static [u8])] {
     if arm { PACKED_ARM } else { PACKED }
 }
 
-/// The library `file`, if WinMac has it. Unpacked when it is first needed.
+/// The library `file`, if Machdock has it. Unpacked when it is first needed.
 pub fn find(file: &str) -> Option<PathBuf> {
     static READY: Mutex<Option<HashMap<(bool, String), Option<PathBuf>>>> = Mutex::new(None);
     let arm = super::arm::mode();
@@ -42,7 +42,7 @@ pub fn find(file: &str) -> Option<PathBuf> {
     if let Some(p) = ready.get(&(arm, file.to_string())) {
         return p.clone();
     }
-    let own = std::env::var_os("WINMAC_SWIFT_LIBS").map(|d| Path::new(&d).join(file)).filter(|p| p.is_file());
+    let own = std::env::var_os("MACHDOCK_SWIFT_LIBS").map(|d| Path::new(&d).join(file)).filter(|p| p.is_file());
     let p = own.or_else(|| unpack(file, arm));
     ready.insert((arm, file.to_string()), p.clone());
     p

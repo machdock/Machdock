@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds WinMac's own Swift libraries for macOS on Windows; ARCH=arm64 builds them for Apple's chips (default x86_64).
+# Builds Machdock's own Swift libraries for macOS on Windows; ARCH=arm64 builds them for Apple's chips (default x86_64).
 # SWIFT_WIN=<unpacked Windows toolchain usr> SWIFT_MAC=<unpacked macOS toolchain>/usr/lib/swift OUT=<folder> bash swiftui/build.sh
 # Both toolchains: swift.org 5.10.1. OUT must already hold the libraries named in THIRD_PARTY_NOTICES.md
 # and libc++.1.dylib (runtime/cxx/build.sh). Afterwards: python swiftui/pack.py OUT assets/swift

@@ -44,7 +44,7 @@ extension _VariadicView_MultiViewRoot {
     }
 }
 extension _VariadicView.Tree: View where Root: _VariadicView_ViewRoot, Content: View { public typealias Body = Never }
-/// Roots WinMac lays out itself.
+/// Roots Machdock lays out itself.
 protocol OwnRoot { func nodes(_ kids: [Node], _ c: Ctx) -> [Node] }
 extension _VariadicView.Tree: Primitive where Root: _VariadicView_ViewRoot, Content: View {
     func nodes(_ c: Ctx) -> [Node] {

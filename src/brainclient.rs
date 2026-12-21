@@ -1,8 +1,8 @@
 //! Client for an app's Python brain (`<package> serve`, v1 app sessions over a local
-//! WebSocket). WinMac plays the part of the Mac app: it starts the brain (hidden, killed
-//! with WinMac), proves it is the owner (HMAC of a per-run token), streams screen frames,
+//! WebSocket). Machdock plays the part of the Mac app: it starts the brain (hidden, killed
+//! with Machdock), proves it is the owner (HMAC of a per-run token), streams screen frames,
 //! runs the command lines the brain sends (through the app's own Windows input backend,
-//! `winmac_actor.py`) and forwards everything else to the window.
+//! `machdock_actor.py`) and forwards everything else to the window.
 
 use crate::pybrain::{BrainInfo, OVERLAY_DIR};
 use serde_json::{Value, json};
@@ -36,7 +36,7 @@ pub mod keys {
     use windows_sys::Win32::Security::Credentials::*;
 
     fn target(app_id: &str, env: &str) -> Vec<u16> {
-        format!("WinMac:{app_id}:{env}").encode_utf16().chain(Some(0)).collect()
+        format!("Machdock:{app_id}:{env}").encode_utf16().chain(Some(0)).collect()
     }
 
     pub fn save(app_id: &str, env: &str, key: &str) -> bool {
@@ -103,7 +103,7 @@ pub fn hmac_sha256_hex(key: &[u8], msg: &[u8]) -> String {
     outer.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// A job object that kills every process in it when WinMac exits (even on a crash).
+/// A job object that kills every process in it when Machdock exits (even on a crash).
 fn kill_on_close_job() -> Option<isize> {
     use windows_sys::Win32::System::JobObjects::*;
     // SAFETY: plain Win32 calls with valid pointers; the handle is kept for the process lifetime.
@@ -527,7 +527,7 @@ struct Actor {
 impl Actor {
     fn start(cfg: &Config) -> Result<Actor, String> {
         let python = cfg.install_dir.join(&cfg.info.python);
-        let script = cfg.install_dir.join(OVERLAY_DIR).join("winmac_actor.py");
+        let script = cfg.install_dir.join(OVERLAY_DIR).join("machdock_actor.py");
         let mut child = Command::new(python)
             .arg("-u")
             .arg(&script)
@@ -945,7 +945,7 @@ fn session(
 fn session_create(mode: Mode, consent: bool, confirmations: bool, nonce: &str, proof: &str) -> Value {
     let [x, y, w, h] = virtual_primary();
     json!({
-        "client": format!("Freefall for Windows (WinMac {})", env!("CARGO_PKG_VERSION")),
+        "client": format!("Freefall for Windows (Machdock {})", env!("CARGO_PKG_VERSION")),
         "modes": ["dry-run", "background", "guide", "drive"],
         "mode": mode.wire(),
         "platform": "windows",

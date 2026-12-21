@@ -826,7 +826,7 @@ pub fn set_key(o: Id, key: &str, v: Id) {
         release(old);
         return;
     }
-    if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+    if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
         eprintln!("[nib] {} kennt „{key}“ nicht", class_name(class_of(o)));
     }
 }

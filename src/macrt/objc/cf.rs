@@ -452,7 +452,7 @@ pub fn function_symbol(name: &str) -> Option<usize> {
 
 static ISA_MASK: u64 = 0x0000_7FFF_FFFF_FFF8;
 
-/// String constants of frameworks WinMac does not know: their own name is as good a value as any.
+/// String constants of frameworks Machdock does not know: their own name is as good a value as any.
 pub fn named_const(raw: &str) -> Option<usize> {
     const ENDS: &[&str] = &["Notification", "NotificationName", "Key", "Domain", "Identifier", "AttributeName", "Attribute"];
     const VERBS: &[&str] = &["Get", "Copy", "Create", "Set", "Make", "Register", "Remove", "Post", "Add", "Is", "Has", "Delete", "Find", "With", "For", "Lookup"];

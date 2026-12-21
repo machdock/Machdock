@@ -1,5 +1,5 @@
-//! WinMac updates itself from the releases of its GitHub repository: it asks for the latest release, and if
-//! that is newer, downloads `WinMac.exe` from it, checks size and SHA-256 against what GitHub states for the
+//! Machdock updates itself from the releases of its GitHub repository: it asks for the latest release, and if
+//! that is newer, downloads `Machdock.exe` from it, checks size and SHA-256 against what GitHub states for the
 //! file, and swaps it in for the running program. Nothing about the PC or the user is sent; the request is
 //! the same any browser makes for the release page.
 
@@ -8,9 +8,9 @@ use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 
 /// Where releases are published.
-pub const REPO: &str = "winmacdev/WinMac";
+pub const REPO: &str = "machdock/Machdock";
 /// The program file in a release.
-const ASSET: &str = "WinMac.exe";
+const ASSET: &str = "Machdock.exe";
 /// No release is this big; a bigger file is not taken.
 const MAX_SIZE: u64 = 400 * 1024 * 1024;
 
@@ -57,7 +57,7 @@ fn newer(json: &str, current: &str, repo: &str) -> Result<Option<Update>> {
 
 /// Asks GitHub for a newer version than the running one.
 pub fn check() -> Result<Option<Update>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("WinMac").timeout_global(Some(std::time::Duration::from_secs(15))).build().into();
+    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("Machdock").timeout_global(Some(std::time::Duration::from_secs(15))).build().into();
     let mut resp = match agent.get(format!("https://api.github.com/repos/{REPO}/releases/latest")).header("Accept", "application/vnd.github+json").call() {
         Ok(r) => r,
         // no release yet
@@ -87,7 +87,7 @@ fn swap(exe: &Path, new: &Path) -> Result<()> {
 pub fn install(u: &Update, progress: &dyn Fn(Progress)) -> Result<PathBuf> {
     let exe = std::env::current_exe().context(crate::i18n::tr("Eigener Programmpfad unbekannt"))?;
     let dir = crate::install::cache_dir().join("update");
-    let new = crate::oss::fetch(&u.url, "WinMac-neu.exe", u.size, Some(&u.sha256), &dir, progress)?;
+    let new = crate::oss::fetch(&u.url, "Machdock-neu.exe", u.size, Some(&u.sha256), &dir, progress)?;
     swap(&exe, &new)?;
     Ok(exe)
 }
@@ -106,7 +106,7 @@ mod tests {
     const SHA: &str = "30ff51c5fc54ce98946dda398ab32ef5ac7384a2eeb38d797ff934e071cf17f5";
 
     fn release(tag: &str, url: &str, size: u64, digest: &str) -> String {
-        format!(r#"{{"tag_name":"{tag}","draft":false,"prerelease":false,"assets":[{{"name":"notes.txt","size":3}},{{"name":"WinMac.exe","size":{size},"digest":"{digest}","browser_download_url":"{url}"}}]}}"#)
+        format!(r#"{{"tag_name":"{tag}","draft":false,"prerelease":false,"assets":[{{"name":"notes.txt","size":3}},{{"name":"Machdock.exe","size":{size},"digest":"{digest}","browser_download_url":"{url}"}}]}}"#)
     }
 
     #[test]
@@ -120,15 +120,15 @@ mod tests {
 
     #[test]
     fn only_a_newer_and_complete_release_is_an_update() {
-        let url = "https://github.com/a/b/releases/download/v2.1.0/WinMac.exe";
+        let url = "https://github.com/a/b/releases/download/v2.1.0/Machdock.exe";
         let got = newer(&release("v2.1.0", url, 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").unwrap().unwrap();
         assert_eq!(got, Update { version: "2.1.0".into(), url: url.into(), size: 1000, sha256: SHA.into(), page: "https://github.com/a/b/releases/tag/v2.1.0".into() });
         // the same or an older version is none
         assert_eq!(newer(&release("v2.0.0", url, 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").unwrap(), None);
         assert_eq!(newer(&release("v1.9.9", url, 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").unwrap(), None);
         // a file from elsewhere, without checksum or of absurd size is refused
-        assert!(newer(&release("v2.1.0", "https://example.org/WinMac.exe", 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").is_err());
-        assert!(newer(&release("v2.1.0", "https://github.com/x/y/releases/download/v2.1.0/WinMac.exe", 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").is_err());
+        assert!(newer(&release("v2.1.0", "https://example.org/Machdock.exe", 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").is_err());
+        assert!(newer(&release("v2.1.0", "https://github.com/x/y/releases/download/v2.1.0/Machdock.exe", 1000, &format!("sha256:{SHA}")), "2.0.0", "a/b").is_err());
         assert!(newer(&release("v2.1.0", url, 1000, ""), "2.0.0", "a/b").is_err());
         assert!(newer(&release("v2.1.0", url, MAX_SIZE + 1, &format!("sha256:{SHA}")), "2.0.0", "a/b").is_err());
         // drafts and releases without the program are none
@@ -139,14 +139,14 @@ mod tests {
 
     #[test]
     fn new_program_takes_the_place_of_the_old() {
-        let dir = std::env::temp_dir().join(format!("winmac-update-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("machdock-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (exe, new) = (dir.join("WinMac.exe"), dir.join("neu.exe"));
+        let (exe, new) = (dir.join("Machdock.exe"), dir.join("neu.exe"));
         std::fs::write(&exe, b"old").unwrap();
         std::fs::write(&new, b"new").unwrap();
         swap(&exe, &new).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
-        assert_eq!(std::fs::read(dir.join("WinMac.old.exe")).unwrap(), b"old");
+        assert_eq!(std::fs::read(dir.join("Machdock.old.exe")).unwrap(), b"old");
         assert!(!new.exists());
         // without a new file everything stays as it was
         assert!(swap(&exe, &new).is_err());

@@ -1,5 +1,5 @@
-// WinMac's own SwiftUI: the public names and frozen layouts Mac apps were compiled against,
-// with an implementation written from scratch that shows the views through WinMac's AppKit part.
+// Machdock's own SwiftUI: the public names and frozen layouts Mac apps were compiled against,
+// with an implementation written from scratch that shows the views through Machdock's AppKit part.
 @_exported import Combine
 @_exported import CoreGraphics
 @_exported import AppKit
@@ -36,8 +36,8 @@ extension Never: View {
     public typealias Body = Never
     public var body: Never { fatalError() }
 }
-/// Views shown by WinMac itself have no body.
-public protocol _WinMacLeaf {}
+/// Views shown by Machdock itself have no body.
+public protocol _MachdockLeaf {}
 extension View where Body == Never {
     public var body: Never { fatalError("body of a built-in view") }
 }
@@ -332,7 +332,7 @@ extension ObservableObject {
     public static var environmentStore: WritableKeyPath<EnvironmentValues, Self?> { \EnvironmentValues[object: TypeKey<Self>()] }
 }
 func watch<O: ObservableObject>(_ o: O, _ h: Host) {
-    let p = (o.objectWillChange as? ObservableObjectPublisher) ?? _winmacPublisher(of: o)
+    let p = (o.objectWillChange as? ObservableObjectPublisher) ?? _machdockPublisher(of: o)
     h.watch(p)
 }
 

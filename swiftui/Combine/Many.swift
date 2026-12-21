@@ -1,4 +1,4 @@
-// Publishers with several upstreams. Part of WinMac's own Combine.
+// Publishers with several upstreams. Part of Machdock's own Combine.
 
 /// Newest values of several upstreams.
 final class Slots<D: Subscriber> {

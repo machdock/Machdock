@@ -1,8 +1,8 @@
-//! WinMac's line to nekodrop's service. The service owns the Wi-Fi card; a client asks it over the named pipe
+//! Machdock's line to nekodrop's service. The service owns the Wi-Fi card; a client asks it over the named pipe
 //! `\\.\pipe\nekodrop` (one JSON object per line) to bring the Apple radio link `awdl0` up. Where the card
 //! cannot serve Wi-Fi and AirDrop at once the service runs "on demand": the link is there only after a
 //! `wake`, stays while it is `touch`ed, and the card goes back to Windows on `stop` or after an idle time.
-//! This replaces nekodrop's own window: nothing else has to run for WinMac's AirDrop engine to get `awdl0`.
+//! This replaces nekodrop's own window: nothing else has to run for Machdock's AirDrop engine to get `awdl0`.
 
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};

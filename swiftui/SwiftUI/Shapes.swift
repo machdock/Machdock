@@ -132,7 +132,7 @@ extension Animatable where AnimatableData == EmptyAnimatableData {
 
 // MARK: path
 
-/// Path pieces as numbers: 0 x y | 1 x y | 2 ax ay bx by x y | 3 (close), already flattened for WinMac.
+/// Path pieces as numbers: 0 x y | 1 x y | 2 ax ay bx by x y | 3 (close), already flattened for Machdock.
 @frozen public struct Path: Equatable, @unchecked Sendable {
     @usableFromInline final class PathBox: Equatable {
         var v: [Double]
@@ -333,7 +333,7 @@ public protocol ShapeStyle: Sendable {
 extension ShapeStyle { public func _apply(to shape: inout _ShapeStyle_Shape) {}; public static func _apply(to type: inout _ShapeStyle_ShapeType) {} }
 extension ShapeStyle where Resolved == Never { public func resolve(in environment: EnvironmentValues) -> Never { fatalError() } }
 extension Never: ShapeStyle { public typealias Resolved = Never }
-/// What WinMac paints with.
+/// What Machdock paints with.
 enum Paint {
     case color(RGBA)
     case linear([(Double, RGBA)], UnitPoint, UnitPoint)
@@ -427,7 +427,7 @@ final class ShapeStyleBox<S: ShapeStyle>: AnyShapeStyleBox, @unchecked Sendable 
     func paint(_ e: EnvironmentValues) -> Paint { storage.box.paint(e) }
 }
 extension AnyShapeStyle.Storage: @unchecked Sendable {}
-/// WinMac has no blur behind windows: materials are light, slightly translucent surfaces.
+/// Machdock has no blur behind windows: materials are light, slightly translucent surfaces.
 public struct Material: ShapeStyle, Paintable {
     var alpha: Double
     public static let regular = Material(alpha: 0.72), thick = Material(alpha: 0.8), thin = Material(alpha: 0.6), ultraThin = Material(alpha: 0.45), ultraThick = Material(alpha: 0.9), bar = Material(alpha: 0.75)

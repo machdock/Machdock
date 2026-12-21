@@ -1,6 +1,6 @@
-//! The radio link to Apple devices. Windows has no AWDL driver and loads only signed ones, so WinMac does not
+//! The radio link to Apple devices. Windows has no AWDL driver and loads only signed ones, so Machdock does not
 //! bring its own: it carries the installer of nekodrop (GPL-2.0, github.com/zheznanohana/nekodrop, unchanged,
-//! `assets/nekodrop`), whose signed driver and user-mode radio provide the interface `awdl0`. WinMac's own
+//! `assets/nekodrop`), whose signed driver and user-mode radio provide the interface `awdl0`. Machdock's own
 //! AirDrop engine then uses that interface.
 //!
 //! Nothing here runs without the user's switch: switching on unpacks the installer, checks its SHA-256 and
@@ -19,7 +19,7 @@ pub const SHA256: &str = "30ff51c5fc54ce98946dda398ab32ef5ac7384a2eeb38d797ff934
 static INSTALLER: &[u8] = include_bytes!("../../assets/nekodrop/nekodrop-3.5.8-setup.exe");
 /// Inno Setup: no wizard, no questions, no restart on its own.
 const QUIET: &str = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
-/// For installing: no Start menu entries either; WinMac is the only way in.
+/// For installing: no Start menu entries either; Machdock is the only way in.
 const HIDDEN: &str = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS";
 
 /// Returns `true` if nekodrop's Windows service is registered on this PC.
@@ -60,7 +60,7 @@ pub fn verify(path: &Path, size: u64, sha256: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Writes the installer WinMac carries into `dir` and checks it. A copy that is already there and passes
+/// Writes the installer Machdock carries into `dir` and checks it. A copy that is already there and passes
 /// the check is used as it is.
 pub fn unpack(dir: &Path) -> Result<PathBuf, String> {
     unpack_from(INSTALLER, FILE, SIZE, SHA256, dir)
@@ -112,7 +112,7 @@ fn run_and_wait(program: &Path, args: &str) -> Result<u32, String> {
     }
 }
 
-/// Switches the radio on: installs the nekodrop WinMac carries, without its wizard.
+/// Switches the radio on: installs the nekodrop Machdock carries, without its wizard.
 pub fn install(dir: &Path) -> Result<(), String> {
     let setup = unpack(dir)?;
     // from the check until the installer has run nobody else may write the file
@@ -129,7 +129,7 @@ pub fn install(dir: &Path) -> Result<(), String> {
 }
 
 /// Keeps nekodrop out of sight: its own window is asked to close and does not start with Windows. Its
-/// service stays; WinMac talks to that directly (`funklink`).
+/// service stays; Machdock talks to that directly (`funklink`).
 pub fn hide() {
     use std::os::windows::process::CommandExt;
     use winreg::RegKey;
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn funk_installer_is_checked_before_use() {
-        let dir = std::env::temp_dir().join(format!("winmac-funk-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("machdock-funk-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("setup.exe");
         std::fs::write(&f, b"hello").unwrap();
@@ -204,7 +204,7 @@ mod tests {
         assert!(verify(&f, 5, &good.replace('2', "3")).is_err());
         // a copy that is already there and right is used as it is
         assert_eq!(unpack_from(b"other", "setup.exe", 5, good, &dir).unwrap(), f);
-        // a wrong copy is replaced by what WinMac carries, and that is checked too
+        // a wrong copy is replaced by what Machdock carries, and that is checked too
         std::fs::write(&f, b"hellp").unwrap();
         assert_eq!(unpack_from(b"hello", "setup.exe", 5, good, &dir).unwrap(), f);
         assert_eq!(std::fs::read(&f).unwrap(), b"hello");
@@ -214,7 +214,7 @@ mod tests {
     }
 
     #[test]
-    fn funk_installer_in_winmac_is_the_release() {
+    fn funk_installer_in_machdock_is_the_release() {
         assert_eq!(INSTALLER.len() as u64, SIZE);
         assert_eq!(hex(&Sha256::digest(INSTALLER)), SHA256);
     }

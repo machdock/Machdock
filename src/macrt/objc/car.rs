@@ -384,10 +384,10 @@ pub fn from_file_bytes(b: &[u8], scale: f64) -> Option<Bitmap> {
 mod tests {
     use super::*;
 
-    /// Writes every picture of a catalogue (`WINMAC_CAR`) as PNG into `WINMAC_CAR_OUT`.
+    /// Writes every picture of a catalogue (`MACHDOCK_CAR`) as PNG into `MACHDOCK_CAR_OUT`.
     #[test]
     fn dump_catalogue() {
-        let (Ok(car), Ok(out)) = (std::env::var("WINMAC_CAR"), std::env::var("WINMAC_CAR_OUT")) else { return };
+        let (Ok(car), Ok(out)) = (std::env::var("MACHDOCK_CAR"), std::env::var("MACHDOCK_CAR_OUT")) else { return };
         let c = Catalog::parse(std::fs::read(car).unwrap()).unwrap();
         for n in c.facets.keys() {
             let v = c.image(n);

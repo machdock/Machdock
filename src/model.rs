@@ -58,7 +58,7 @@ pub enum AppKind {
     /// Python app bundled with py2app.
     Python,
     /// Mac shell around a pure-Python "brain" (Contents/Resources/brain/manifest.json):
-    /// the brain runs on Windows with python.org CPython + PyPI wheels, WinMac draws the window.
+    /// the brain runs on Windows with python.org CPython + PyPI wheels, Machdock draws the window.
     PyBrain {
         /// Contents/Resources/brain.
         brain_dir: PathBuf,
@@ -66,7 +66,7 @@ pub enum AppKind {
         package: String,
     },
     /// Mac shell (Swift/AppKit/...) around a portable core (Python or Node.js) with a known
-    /// entry point: the core runs on Windows, WinMac shows a generic window (`--core-app`).
+    /// entry point: the core runs on Windows, Machdock shows a generic window (`--core-app`).
     /// Details are in `AppInfo::runtimes`.
     CoreApp { lang: CoreLang },
     /// Native macOS binary (Cocoa/SwiftUI/Qt/...). Cannot run on Windows.
@@ -103,18 +103,18 @@ impl AppKind {
         }
     }
 
-    /// Whether WinMac can install it to run on Windows.
+    /// Whether Machdock can install it to run on Windows.
     pub fn support(&self) -> Support {
         match self {
             AppKind::Electron { has_native_modules: false, .. } => Support::Installable,
             AppKind::Electron { has_native_modules: true, .. } => Support::Experimental,
             AppKind::Java { .. } => Support::Installable,
             AppKind::PyBrain { .. } => Support::Installable,
-            // the core runs; the Mac UI is replaced by WinMac's generic window
+            // the core runs; the Mac UI is replaced by Machdock's generic window
             AppKind::CoreApp { .. } => Support::Experimental,
             AppKind::WineWrapped { exes } if !exes.is_empty() => Support::Installable,
             AppKind::WineWrapped { .. } => Support::Unsupported,
-            // native code: installable, started through the WinMac runtime (experimental)
+            // native code: installable, started through the Machdock runtime (experimental)
             AppKind::Unity | AppKind::Python | AppKind::Native => Support::Runtime,
         }
     }
@@ -124,7 +124,7 @@ impl AppKind {
 pub enum Support {
     Installable,
     Experimental,
-    /// Mac binary kept as-is and started via the WinMac runtime (`winmac --run`).
+    /// Mac binary kept as-is and started via the Machdock runtime (`machdock --run`).
     Runtime,
     Unsupported,
 }
@@ -163,7 +163,7 @@ pub struct AppInfo {
 // Embedded runtimes (bundle::scan_runtimes)
 // ---------------------------------------------------------------------------
 
-/// Everything WinMac found inside `Contents/` besides the main executable.
+/// Everything Machdock found inside `Contents/` besides the main executable.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RuntimeScan {
     /// Technologies of the main executable's UI, e.g. "SwiftUI", "AppKit", "Swift".
@@ -309,7 +309,7 @@ pub struct OpenedImage {
     pub notes: Vec<String>,
 }
 
-/// One app installed by WinMac (stored as manifest.json in its install dir).
+/// One app installed by Machdock (stored as manifest.json in its install dir).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InstalledApp {
     /// Stable id (sanitised bundle id or name).

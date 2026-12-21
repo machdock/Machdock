@@ -398,7 +398,7 @@ extension View {
 }
 public struct SensoryFeedback: Equatable, Sendable { var n = 0; public static let success = Self(), warning = Self(n: 1), error = Self(n: 2), selection = Self(n: 3), increase = Self(n: 4), decrease = Self(n: 5), start = Self(n: 6), stop = Self(n: 7), alignment = Self(n: 8), levelChange = Self(n: 9), impact = Self(n: 10) }
 
-// MARK: protocols apps conform to without WinMac using them
+// MARK: protocols apps conform to without Machdock using them
 
 public struct _TableRowInputs { var dummy = 0 }
 public struct _TableRowOutputs { var dummy = 0 }

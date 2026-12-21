@@ -37,7 +37,7 @@ fn firm(v: Id, axis: usize) -> bool {
 
 pub fn from_constraints(cons: &[Constraint]) {
     let mut by: HashMap<Id, Vec<Constraint>> = HashMap::new();
-    if std::env::var_os("WINMAC_SPRINGS").is_some() {
+    if std::env::var_os("MACHDOCK_SPRINGS").is_some() {
         for c in cons {
             let n = |v: Id| if v == 0 { "-".into() } else if is_view(v) { let f = vread(v, |d| d.frame); format!("{}@{:x} {:?}", class_name(class_of(v)), v & 0xFFFFF, (f.x, f.y, f.w, f.h)) } else { class_name(class_of(v)) };
             eprintln!("[spring] {} .{} {} {} .{} p{}", n(c.a), c.at_a, c.rel, n(c.b), c.at_b, c.prio);

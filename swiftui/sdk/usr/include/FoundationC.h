@@ -181,7 +181,7 @@ __attribute__((swift_name("FileWrapper")))
 @property (nullable, copy, readonly) NSData *regularFileContents;
 @property (nullable, copy) NSString *filename;
 @end
-@interface NSFileWrapper (WinMac)
+@interface NSFileWrapper (Machdock)
 + (nonnull instancetype)wmFileWithData:(nonnull NSData *)data __attribute__((swift_name("wmFile(with:)")));
 + (nonnull instancetype)wmFileAtURL:(nonnull NSURL *)url __attribute__((swift_name("wmFile(at:)")));
 @end

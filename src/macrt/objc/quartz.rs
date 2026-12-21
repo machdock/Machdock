@@ -669,7 +669,7 @@ pub fn symbol(name: &str) -> Option<super::super::car::Bitmap> {
     Some(super::super::car::Bitmap { w: 64, h: 64, scale: K as f64, bgra: px.take(), gray: true })
 }
 
-/// WinMac's own simple drawings for the names of SF symbols, on a 16-point grid.
+/// Machdock's own simple drawings for the names of SF symbols, on a 16-point grid.
 /// `x.circle` / `x.circle.fill` put the sign `x` into a ring or cut it out of a disc.
 pub fn sf_symbol(name: &str) -> Option<super::super::car::Bitmap> {
     const N: u32 = 128;
@@ -1618,7 +1618,7 @@ fn path_add(p: Id, m: *const Aff, v: Vec<Seg>) {
         path_push(p, to_op(mapped(s, t)));
     }
 }
-/// For WinMac's SwiftUI: 0 move | 1 line | 2 curve | 3 close, each with its points.
+/// For Machdock's SwiftUI: 0 move | 1 line | 2 curve | 3 close, each with its points.
 pub fn ops_of(n: &[f64]) -> Vec<PathOp> {
     let (mut v, mut i) = (Vec::new(), 0);
     let p = |i: usize| Point { x: n.get(i).copied().unwrap_or(0.0), y: n.get(i + 1).copied().unwrap_or(0.0) };

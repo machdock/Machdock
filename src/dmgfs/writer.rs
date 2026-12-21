@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn tree_with_links_and_collisions() {
-        let dir = std::env::temp_dir().join(format!("winmac-writer-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("machdock-writer-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut s = DiskSink::new(&dir).unwrap();
         let m = FileMeta { mtime: Some(1_600_000_000), mode: 0o644 };

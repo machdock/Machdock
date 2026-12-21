@@ -101,7 +101,7 @@ impl Theme {
 
 /// Windows "Apps use light theme" = 0 means dark.
 pub fn system_dark() -> bool {
-    if let Ok(v) = std::env::var("WINMAC_FREEFALL_THEME") {
+    if let Ok(v) = std::env::var("MACHDOCK_FREEFALL_THEME") {
         return v == "dark";
     }
     let key = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);

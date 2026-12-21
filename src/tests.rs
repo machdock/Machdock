@@ -1,4 +1,4 @@
-//! Smoke tests against synthetic bundles. Set WINMAC_TESTAPPS to a folder with
+//! Smoke tests against synthetic bundles. Set MACHDOCK_TESTAPPS to a folder with
 //! native.zip / electron.zip / java.zip / wine.zip (and optionally *.dmg).
 
 use crate::dmg;
@@ -6,7 +6,7 @@ use crate::model::*;
 use std::path::PathBuf;
 
 fn dir() -> Option<PathBuf> {
-    std::env::var_os("WINMAC_TESTAPPS").map(PathBuf::from)
+    std::env::var_os("MACHDOCK_TESTAPPS").map(PathBuf::from)
 }
 
 fn open(name: &str) -> Option<OpenedImage> {
@@ -82,10 +82,10 @@ fn real_dmgs() {
     }
 }
 
-/// Opens every DMG in `WINMAC_DMG_DIR` with the native reader (no 7-Zip fallback allowed).
+/// Opens every DMG in `MACHDOCK_DMG_DIR` with the native reader (no 7-Zip fallback allowed).
 #[test]
 fn native_dmgs() {
-    let Some(dir) = std::env::var_os("WINMAC_DMG_DIR") else { return };
+    let Some(dir) = std::env::var_os("MACHDOCK_DMG_DIR") else { return };
     for e in std::fs::read_dir(dir).unwrap().flatten() {
         let p = e.path();
         if p.extension().and_then(|x| x.to_str()) != Some("dmg") { continue; }
@@ -101,10 +101,10 @@ fn native_dmgs() {
 
 /// Installs the synthetic native app through the runtime path into the portable
 /// `Installed_Apps` folder and removes it again (also creates/removes a Start menu
-/// shortcut and an HKCU uninstall entry). Opt-in: WINMAC_INSTALL_TEST=1.
+/// shortcut and an HKCU uninstall entry). Opt-in: MACHDOCK_INSTALL_TEST=1.
 #[test]
 fn install_native_portable() {
-    if std::env::var_os("WINMAC_INSTALL_TEST").is_none() { return; }
+    if std::env::var_os("MACHDOCK_INSTALL_TEST").is_none() { return; }
     let Some(img) = open("native.zip") else { return };
     let app = &img.apps[0];
     let inst = crate::install::install(app, &|_| {}).expect("install failed");

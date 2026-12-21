@@ -1,4 +1,4 @@
-// WinMac's own Network: endpoints, the state of the connection, and channels that report they are offline.
+// Machdock's own Network: endpoints, the state of the connection, and channels that report they are offline.
 import Foundation
 import _Concurrency
 import Darwin

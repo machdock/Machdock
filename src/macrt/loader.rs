@@ -160,7 +160,7 @@ pub fn load(
     let extra = super::swiftrefs::room(m);
 
     // Try the preferred address first, otherwise let Windows choose (= slide).
-    let force_slide = std::env::var_os("WINMAC_MACRT_FORCE_SLIDE").is_some();
+    let force_slide = std::env::var_os("MACHDOCK_MACRT_FORCE_SLIDE").is_some();
     let mut base = 0usize;
     if !force_slide && min_vm != 0 {
         // SAFETY: requesting a fresh RW region at a hint address; null on failure.

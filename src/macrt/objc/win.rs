@@ -194,7 +194,7 @@ pub fn gui_init(wndproc: WNDPROC, viewproc: WNDPROC) {
     unsafe {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         use windows_sys::Win32::System::ApplicationInstallationAndServicing::{ACTCTXW, ActivateActCtx, CreateActCtxW};
-        let path = std::env::temp_dir().join("winmac-commoncontrols6.manifest");
+        let path = std::env::temp_dir().join("machdock-commoncontrols6.manifest");
         if std::fs::read_to_string(&path).ok().as_deref() != Some(MANIFEST) {
             let _ = std::fs::write(&path, MANIFEST);
         }
@@ -215,7 +215,7 @@ pub fn gui_init(wndproc: WNDPROC, viewproc: WNDPROC) {
         if icon.is_null() {
             icon = LoadIconW(std::ptr::null_mut(), IDI_APPLICATION);
         }
-        let cls = wide("WinMacNSWindow");
+        let cls = wide("MachdockNSWindow");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW,
@@ -231,7 +231,7 @@ pub fn gui_init(wndproc: WNDPROC, viewproc: WNDPROC) {
             hIconSm: icon,
         };
         RegisterClassExW(&wc);
-        let vcls = wide("WinMacNSView");
+        let vcls = wide("MachdockNSView");
         let vc = WNDCLASSEXW {
             lpfnWndProc: viewproc,
             lpszClassName: vcls.as_ptr(),

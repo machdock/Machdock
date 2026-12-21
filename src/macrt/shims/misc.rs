@@ -15,11 +15,11 @@ const EINVAL: i32 = 22;
 // Header (16 bytes) before every block: [size, raw pointer]. Keeps free()/realloc()
 // independent of alignment and lets malloc_size() work.
 
-/// Debugging aid (WINMAC_MACRT_GUARD=1): every block ends at an unmapped page, and freed
+/// Debugging aid (MACHDOCK_MACRT_GUARD=1): every block ends at an unmapped page, and freed
 /// blocks are unmapped for good, so a stray access faults where it happens.
 fn guard() -> bool {
     static G: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *G.get_or_init(|| std::env::var_os("WINMAC_MACRT_GUARD").is_some())
+    *G.get_or_init(|| std::env::var_os("MACHDOCK_MACRT_GUARD").is_some())
 }
 fn alloc_guarded(size: usize, align: usize) -> *mut u8 {
     use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc};
@@ -251,7 +251,7 @@ pub extern "sysv64" fn s_exit_now(code: i32) -> ! {
     guest_exit(code)
 }
 pub extern "sysv64" fn s_abort() -> ! {
-    report_fatal("WinMac-Runtime: Das Programm hat abort() aufgerufen (Abort trap: 6).");
+    report_fatal("Machdock-Runtime: Das Programm hat abort() aufgerufen (Abort trap: 6).");
     super::stdio::try_flush_all();
     guest_exit(134)
 }
@@ -262,14 +262,14 @@ pub extern "sysv64" fn s_cxa_atexit(f: usize, arg: usize, _dso: usize) -> i32 {
     with(|s| s.atexit.push((f, arg, true))).map(|_| 0).unwrap_or(-1)
 }
 pub fn chk_fail() -> ! {
-    runtime_message("WinMac-Runtime: Pufferüberlauf erkannt (buffer overflow detected) – Programm abgebrochen.");
+    runtime_message("Machdock-Runtime: Pufferüberlauf erkannt (buffer overflow detected) – Programm abgebrochen.");
     guest_exit(134)
 }
 pub extern "sysv64" fn s_chk_fail() -> ! {
     chk_fail()
 }
 pub extern "sysv64" fn s_stack_chk_fail() -> ! {
-    runtime_message("WinMac-Runtime: Stapelschutz verletzt (stack smashing detected) – Programm abgebrochen.");
+    runtime_message("Machdock-Runtime: Stapelschutz verletzt (stack smashing detected) – Programm abgebrochen.");
     super::stdio::try_flush_all();
     guest_exit(134)
 }
@@ -286,12 +286,12 @@ pub extern "sysv64" fn s_unsupported(name: *const u8) -> Nothing {
         let failed = ["AE", "FS", "LS", "Audio", "AX", "CM", "VT"].iter().any(|p| n.starts_with(p));
         return Nothing(if failed { -50 } else { 0 }, 0.0);
     }
-    report_fatal(&format!("WinMac-Runtime: nicht unterstützte macOS-Funktion: {n}"));
+    report_fatal(&format!("Machdock-Runtime: nicht unterstützte macOS-Funktion: {n}"));
     super::stdio::try_flush_all();
     guest_exit(134)
 }
 pub extern "sysv64" fn s_dyld_stub_binder() -> ! {
-    runtime_message("WinMac-Runtime: interner Fehler – dyld_stub_binder wurde aufgerufen (Lazy-Binding sollte bereits aufgelöst sein).");
+    runtime_message("Machdock-Runtime: interner Fehler – dyld_stub_binder wurde aufgerufen (Lazy-Binding sollte bereits aufgelöst sein).");
     guest_exit(134)
 }
 pub extern "sysv64" fn s_error() -> *mut i32 {
@@ -1142,7 +1142,7 @@ pub extern "sysv64" fn s_getopt(argc: i32, argv: *const *const u8, opts: *const 
     }
 }
 
-/// stderr message without the WinMac prefix (program diagnostics).
+/// stderr message without the Machdock prefix (program diagnostics).
 fn runtime_message_raw(msg: &str) {
     super::stdio::file_write(super::STDERRP.get(), format!("{msg}\n").as_bytes());
 }

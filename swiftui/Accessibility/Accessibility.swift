@@ -1,4 +1,4 @@
-// Announcements for screen readers: nothing listens under WinMac.
+// Announcements for screen readers: nothing listens under Machdock.
 public protocol _AccessibilityNotifications {}
 extension _AccessibilityNotifications { public func post() {} }
 public enum AccessibilityNotification {

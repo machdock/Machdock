@@ -96,7 +96,7 @@ fn catalog<R>(dir: &Path, f: impl FnOnce(&Catalog) -> R) -> Option<R> {
 pub fn catalog_color(name: &str) -> Option<[f64; 4]> {
     catalog(&resources_dir(), |c| c.color(name))?
 }
-/// SF symbol, drawn by WinMac (0 for an empty name).
+/// SF symbol, drawn by Machdock (0 for an empty name).
 pub fn symbol_image(name: &str) -> Id {
     if name.is_empty() {
         return 0;
@@ -195,7 +195,7 @@ pub fn image_in(bundle: Id, name: &str) -> Id {
         reps.extend(super::quartz::symbol(name));
     }
     if reps.is_empty() {
-        if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+        if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
             eprintln!("[bild] „{name}“ gibt es nicht");
         }
         return 0;
@@ -335,7 +335,7 @@ pub fn dib(dc: HDC, w: i32, h: i32) -> Option<(HBITMAP, *mut u8)> {
 
 // ---------------------------------------------------------------- painting of simple views
 
-/// Whether WinMac paints this view itself (no native control).
+/// Whether Machdock paints this view itself (no native control).
 pub fn is_painted(d: &ViewData) -> bool {
     match d.kind {
         Kind::Image | Kind::Segmented => true,
@@ -722,7 +722,7 @@ pub fn segment_click(v: Id, x: f64) {
     }
 }
 
-/// Repaint a view painted by WinMac.
+/// Repaint a view painted by Machdock.
 pub fn repaint(v: Id) {
     let hw = vread(v, |d| d.hwnd);
     if hw != 0 {
@@ -1579,7 +1579,7 @@ fn tray_window() -> usize {
         return t;
     }
     gui();
-    let cls = wide("WinMacNSStatusBar");
+    let cls = wide("MachdockNSStatusBar");
     // SAFETY: window class and hidden window owned by this thread.
     let hw = unsafe {
         let mut wc: WNDCLASSW = std::mem::zeroed();
@@ -2183,7 +2183,7 @@ extern "sysv64" fn ra_with_id(_c: usize, _s: Sel, id: Id) -> Id {
 /// "Start at login": an entry in the user's own autostart list.
 /// Does the app start with Windows?
 pub fn has_login_item() -> bool {
-    let name = format!("WinMac {}", foundation::info_string("CFBundleIdentifier").unwrap_or_default());
+    let name = format!("Machdock {}", foundation::info_string("CFBundleIdentifier").unwrap_or_default());
     winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
         .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Run")
         .is_ok_and(|k| k.get_raw_value(&name).is_ok())
@@ -2193,7 +2193,7 @@ pub extern "sysv64" fn sm_login_item(id: Id, on: u64) -> u8 {
         return 1;
     }
     let run = r"Software\Microsoft\Windows\CurrentVersion\Run";
-    let name = format!("WinMac {}", foundation::info_string("CFBundleIdentifier").unwrap_or_else(|| nsstr(id)));
+    let name = format!("Machdock {}", foundation::info_string("CFBundleIdentifier").unwrap_or_else(|| nsstr(id)));
     let hkcu = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
     if on & 0xFF == 0 {
         if let Ok(k) = hkcu.open_subkey_with_flags(run, winreg::enums::KEY_READ | winreg::enums::KEY_SET_VALUE)
@@ -2460,7 +2460,7 @@ fn defaults_file() -> Option<PathBuf> {
         return None;
     }
     let base = std::env::var_os("LOCALAPPDATA")?;
-    Some(PathBuf::from(base).join("WinMac").join("Preferences").join(format!("{id}.plist")))
+    Some(PathBuf::from(base).join("Machdock").join("Preferences").join(format!("{id}.plist")))
 }
 pub fn load_defaults(o: Id) {
     let Some(d) = defaults_file().and_then(|f| plist::Value::from_file(f).ok()).and_then(|v| v.into_dictionary()) else { return };

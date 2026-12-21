@@ -1,4 +1,4 @@
-// Newer parts of Foundation (macOS 12 to 15), written for WinMac from the public API documentation.
+// Newer parts of Foundation (macOS 12 to 15), written for Machdock from the public API documentation.
 // The build script turns a leading `@F` into the attributes that place a declaration in module Foundation.
 import Foundation
 import Swift

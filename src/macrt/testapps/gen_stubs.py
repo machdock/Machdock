@@ -1,7 +1,7 @@
-"""Generate the .tbd link stubs in stubs/ from the WinMac runtime sources.
+"""Generate the .tbd link stubs in stubs/ from the Machdock runtime sources.
 
 The stubs only give the linker the real install names and the symbol lists of the
-frameworks; the implementations come from WinMac (src/macrt/objc) at run time.
+frameworks; the implementations come from Machdock (src/macrt/objc) at run time.
 Usage: python gen_stubs.py
 """
 import os

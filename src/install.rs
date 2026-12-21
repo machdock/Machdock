@@ -1,4 +1,4 @@
-//! Installing, listing, launching and uninstalling apps converted by WinMac.
+//! Installing, listing, launching and uninstalling apps converted by Machdock.
 
 use crate::model::{AppInfo, AppKind, InstalledApp, Progress};
 use anyhow::{Context, Result, anyhow, bail};
@@ -16,7 +16,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall";
-const PROG_ID: &str = "WinMac.dmg";
+const PROG_ID: &str = "Machdock.dmg";
 
 // ---------------------------------------------------------------------------
 // Paths & helpers
@@ -28,7 +28,7 @@ fn local_appdata() -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
 }
 
-/// Portable mode: WinMac runs from anywhere but its installed location. Apps then go to
+/// Portable mode: Machdock runs from anywhere but its installed location. Apps then go to
 /// `Installed_Apps` next to the exe (if that folder can be created), so everything stays together.
 pub fn portable_root() -> Option<PathBuf> {
     if is_running_installed() { return None; }
@@ -42,11 +42,11 @@ pub fn portable_root() -> Option<PathBuf> {
     Some(dir)
 }
 
-/// Where apps are installed: `Installed_Apps` next to a portable WinMac.exe,
-/// otherwise %LOCALAPPDATA%\WinMac\Apps (created if missing).
+/// Where apps are installed: `Installed_Apps` next to a portable Machdock.exe,
+/// otherwise %LOCALAPPDATA%\Machdock\Apps (created if missing).
 pub fn apps_root() -> PathBuf {
     if let Some(p) = portable_root() { return p; }
-    let p = local_appdata().join("WinMac").join("Apps");
+    let p = local_appdata().join("Machdock").join("Apps");
     let _ = fs::create_dir_all(&p);
     p
 }
@@ -56,14 +56,14 @@ pub(crate) fn cache_dir() -> PathBuf {
         let c = p.join(".cache");
         if fs::create_dir_all(&c).is_ok() { return c; }
     }
-    let p = local_appdata().join("WinMac").join("Cache");
+    let p = local_appdata().join("Machdock").join("Cache");
     let _ = fs::create_dir_all(&p);
     p
 }
 
 fn start_menu_dir() -> Option<PathBuf> {
     let appdata = std::env::var_os("APPDATA")?;
-    Some(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs\WinMac"))
+    Some(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs\Machdock"))
 }
 
 /// Stable id: only [A-Za-z0-9._-].
@@ -208,7 +208,7 @@ pub fn install(app: &AppInfo, progress: &dyn Fn(Progress)) -> Result<InstalledAp
         match read_manifest(&final_dir) {
             Some(m) if m.id == id => {}
             _ => bail!("{}", crate::tf!(
-                "Der Ordner {} existiert bereits, gehört aber zu keiner WinMac-Installation \
+                "Der Ordner {} existiert bereits, gehört aber zu keiner Machdock-Installation \
                  von „{}“. Bitte entferne ihn manuell.",
                 final_dir.display(),
                 app.name
@@ -314,12 +314,12 @@ fn install_into(
             copy_all(parent, &staging.join("app"))?;
             Ok((final_dir.join("app").join(file), String::new()))
         }
-        // Python brain + Mac UI shell: install the brain, WinMac draws the window (`--brain-app`).
+        // Python brain + Mac UI shell: install the brain, Machdock draws the window (`--brain-app`).
         AppKind::PyBrain { brain_dir, .. } => {
             let text = fs::read_to_string(brain_dir.join("manifest.json")).context(crate::i18n::tr("brain/manifest.json fehlt"))?;
             let m = crate::pybrain::parse_manifest(&text)?;
             crate::pybrain::install(&app.name, brain_dir, &m, staging, &cache_dir(), progress)?;
-            Ok((winmac_exe_path()?, format!("--brain-app \"{}\"", final_dir.display())))
+            Ok((machdock_exe_path()?, format!("--brain-app \"{}\"", final_dir.display())))
         }
         // Cross-platform GUI (Tk, Qt, …): the app opens its original windows itself.
         AppKind::CoreApp { .. } if crate::coreapp::has_own_window(app) => {
@@ -327,24 +327,24 @@ fn install_into(
             crate::coreapp::direct_launch(staging, final_dir)
         }
         AppKind::CoreApp { .. } => crate::coreapp::install(app, staging, final_dir, &cache_dir(), progress)
-            .map(|()| (winmac_exe_path().unwrap_or_default(), format!("--core-app \"{}\"", final_dir.display()))),
-        // Native Mac apps: keep the bundle and start it through the WinMac runtime (`winmac --run`).
+            .map(|()| (machdock_exe_path().unwrap_or_default(), format!("--core-app \"{}\"", final_dir.display()))),
+        // Native Mac apps: keep the bundle and start it through the Machdock runtime (`machdock --run`).
         _ => {
             let bundle_name = format!("{display_name}.app");
             progress(Progress::Status(crate::i18n::tr("Mac-App wird kopiert …").into()));
             copy_all(&app.bundle_path, &staging.join(&bundle_name))?;
-            Ok((winmac_exe_path()?, format!("--run \"{}\"", final_dir.join(&bundle_name).display())))
+            Ok((machdock_exe_path()?, format!("--run \"{}\"", final_dir.join(&bundle_name).display())))
         }
     }
 }
 
-/// The WinMac exe shortcuts should start: the installed copy unless running portable.
-fn winmac_exe_path() -> Result<PathBuf> {
+/// The Machdock exe shortcuts should start: the installed copy unless running portable.
+fn machdock_exe_path() -> Result<PathBuf> {
     let exe = std::env::current_exe().context(crate::i18n::tr("Eigener Programmpfad unbekannt"))?;
     if portable_root().is_some() {
         return Ok(exe);
     }
-    let installed = self_install_dir().join("winmac.exe");
+    let installed = self_install_dir().join("machdock.exe");
     Ok(if installed.exists() { installed } else { exe })
 }
 
@@ -352,7 +352,7 @@ fn winmac_exe_path() -> Result<PathBuf> {
 
 fn http_agent() -> ureq::Agent {
     ureq::Agent::config_builder()
-        .user_agent("WinMac")
+        .user_agent("Machdock")
         .build()
         .into()
 }
@@ -691,24 +691,24 @@ fn create_shortcut(app: &InstalledApp, display_name: &str) -> Result<PathBuf> {
     Ok(lnk)
 }
 
-/// The WinMac.exe that manages `app`: the portable exe for apps in its `Installed_Apps`,
+/// The Machdock.exe that manages `app`: the portable exe for apps in its `Installed_Apps`,
 /// otherwise the installed copy (falling back to the running exe).
-fn winmac_exe_for(app: &InstalledApp) -> Result<PathBuf> {
+fn machdock_exe_for(app: &InstalledApp) -> Result<PathBuf> {
     let cur = std::env::current_exe()?;
     if let Some(root) = portable_root() {
         if app.install_dir.starts_with(&root) { return Ok(cur); }
     }
-    let installed = self_install_dir().join("winmac.exe");
+    let installed = self_install_dir().join("machdock.exe");
     Ok(if installed.exists() { installed } else { cur })
 }
 
 fn register_uninstall(app: &InstalledApp) -> Result<()> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let (key, _) = hkcu.create_subkey(format!(r"{UNINSTALL_KEY}\WinMac.{}", app.id))?;
-    let exe = winmac_exe_for(app)?;
+    let (key, _) = hkcu.create_subkey(format!(r"{UNINSTALL_KEY}\Machdock.{}", app.id))?;
+    let exe = machdock_exe_for(app)?;
     key.set_value("DisplayName", &app.name)?;
     key.set_value("DisplayVersion", &app.version.clone().unwrap_or_default())?;
-    key.set_value("Publisher", &"WinMac (macOS-Port)")?;
+    key.set_value("Publisher", &"Machdock (macOS-Port)")?;
     let icon = app.icon_ico.clone().unwrap_or_else(|| app.launch_target.clone());
     key.set_value("DisplayIcon", &icon.to_string_lossy().to_string())?;
     key.set_value("InstallLocation", &app.install_dir.to_string_lossy().to_string())?;
@@ -727,7 +727,7 @@ fn register_uninstall(app: &InstalledApp) -> Result<()> {
 // List / uninstall / launch
 // ---------------------------------------------------------------------------
 
-/// All apps installed by WinMac, sorted by name.
+/// All apps installed by Machdock, sorted by name.
 pub fn list_installed() -> Vec<InstalledApp> {
     let mut apps: Vec<InstalledApp> = fs::read_dir(apps_root())
         .map(|rd| {
@@ -758,7 +758,7 @@ pub fn uninstall(id: &str) -> Result<()> {
     }
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let _ = hkcu.delete_subkey_all(format!(r"{UNINSTALL_KEY}\WinMac.{id}"));
+    let _ = hkcu.delete_subkey_all(format!(r"{UNINSTALL_KEY}\Machdock.{id}"));
 
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| {
@@ -783,7 +783,7 @@ fn working_dir(app: &InstalledApp) -> PathBuf {
         .unwrap_or_else(|| app.install_dir.clone())
 }
 
-/// Starts an installed app detached from WinMac.
+/// Starts an installed app detached from Machdock.
 pub fn launch(app: &InstalledApp) -> Result<()> {
     if !app.launch_target.exists() {
         bail!("{}", crate::tf!("Programmdatei nicht gefunden: {}", app.launch_target.display()));
@@ -819,7 +819,7 @@ fn notify_assoc_changed() {
     }
 }
 
-/// Makes WinMac the handler for .dmg files (HKCU only).
+/// Makes Machdock the handler for .dmg files (HKCU only).
 pub fn register_dmg_association(exe: &Path) -> Result<()> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let exe_s = exe.to_string_lossy();
@@ -837,7 +837,7 @@ pub fn register_dmg_association(exe: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Removes WinMac's .dmg association (only if it still points to WinMac).
+/// Removes Machdock's .dmg association (only if it still points to Machdock).
 pub fn unregister_dmg_association() -> Result<()> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     if let Ok(ext) = hkcu.open_subkey_with_flags(r"Software\Classes\.dmg", winreg::enums::KEY_ALL_ACCESS) {
@@ -851,7 +851,7 @@ pub fn unregister_dmg_association() -> Result<()> {
     Ok(())
 }
 
-/// Whether .dmg files are associated with WinMac (per-user registration).
+/// Whether .dmg files are associated with Machdock (per-user registration).
 pub fn is_dmg_associated() -> bool {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let Ok(ext) = hkcu.open_subkey(r"Software\Classes\.dmg") else { return false };
@@ -863,19 +863,19 @@ pub fn is_dmg_associated() -> bool {
 }
 
 // ---------------------------------------------------------------------------
-// Installing WinMac itself
+// Installing Machdock itself
 // ---------------------------------------------------------------------------
 
-const SELF_KEY: &str = "WinMac";
+const SELF_KEY: &str = "Machdock";
 
-/// %LOCALAPPDATA%\Programs\WinMac
+/// %LOCALAPPDATA%\Programs\Machdock
 pub fn self_install_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("Programs").join("WinMac")
+    base.join("Programs").join("Machdock")
 }
 
-/// Whether this start is meant to install WinMac: `--setup`, or the program file is named like a setup
-/// program (`WinMac-Setup.exe`).
+/// Whether this start is meant to install Machdock: `--setup`, or the program file is named like a setup
+/// program (`Machdock-Setup.exe`).
 pub fn is_setup_start(args: &[String]) -> bool {
     args.iter().any(|a| a == "--setup") || std::env::current_exe().is_ok_and(|e| is_setup_name(&e))
 }
@@ -887,21 +887,21 @@ fn is_setup_name(exe: &Path) -> bool {
 /// Whether the running exe is the installed copy.
 pub fn is_running_installed() -> bool {
     let Ok(exe) = std::env::current_exe() else { return false };
-    let target = self_install_dir().join("winmac.exe");
+    let target = self_install_dir().join("machdock.exe");
     match (fs::canonicalize(&exe), fs::canonicalize(&target)) {
         (Ok(a), Ok(b)) => a == b,
         _ => false,
     }
 }
 
-/// Copies the running exe to %LOCALAPPDATA%\Programs\WinMac, creates a Start menu
+/// Copies the running exe to %LOCALAPPDATA%\Programs\Machdock, creates a Start menu
 /// shortcut, an entry in "Apps & Features" and the .dmg association.
 /// Returns the installed exe path.
 pub fn install_self() -> Result<PathBuf> {
     let exe = std::env::current_exe().context(crate::i18n::tr("Eigener Programmpfad unbekannt"))?;
     let dir = self_install_dir();
     fs::create_dir_all(&dir).context(crate::i18n::tr("Installationsordner konnte nicht angelegt werden"))?;
-    let target = dir.join("winmac.exe");
+    let target = dir.join("machdock.exe");
     if !is_running_installed() {
         fs::copy(&exe, &target).with_context(|| crate::tf!("Kopieren nach {} fehlgeschlagen", target.display()))?;
         // Bundle a portable 7-Zip if one sits next to us.
@@ -917,7 +917,7 @@ pub fn install_self() -> Result<PathBuf> {
 
     // Start menu shortcut.
     if let Some(sm) = start_menu_dir().and_then(|d| d.parent().map(Path::to_path_buf)) {
-        let lnk = sm.join("WinMac.lnk");
+        let lnk = sm.join("Machdock.lnk");
         if let Some(t) = target.to_str() {
             if let Ok(mut sl) = mslnk::ShellLink::new(t) {
                 sl.set_working_dir(Some(dir.to_string_lossy().to_string()));
@@ -934,9 +934,9 @@ pub fn install_self() -> Result<PathBuf> {
         .create_subkey(format!(r"{UNINSTALL_KEY}\{SELF_KEY}"))
         .context(crate::i18n::tr("Eintrag in den Windows-Einstellungen konnte nicht angelegt werden"))?;
     let t = target.to_string_lossy().to_string();
-    key.set_value("DisplayName", &"WinMac")?;
+    key.set_value("DisplayName", &"Machdock")?;
     key.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"))?;
-    key.set_value("Publisher", &"WinMac")?;
+    key.set_value("Publisher", &"Machdock")?;
     key.set_value("DisplayIcon", &format!("\"{t}\",0"))?;
     key.set_value("InstallLocation", &dir.to_string_lossy().to_string())?;
     key.set_value("UninstallString", &format!("\"{t}\" --uninstall-self"))?;
@@ -952,7 +952,7 @@ pub fn install_self() -> Result<PathBuf> {
     Ok(target)
 }
 
-/// Removes WinMac itself (installed apps stay unless `with_apps`).
+/// Removes Machdock itself (installed apps stay unless `with_apps`).
 pub fn uninstall_self(with_apps: bool) -> Result<()> {
     if with_apps {
         for a in list_installed() {
@@ -961,7 +961,7 @@ pub fn uninstall_self(with_apps: bool) -> Result<()> {
     }
     let _ = unregister_dmg_association();
     if let Some(sm) = start_menu_dir().and_then(|d| d.parent().map(Path::to_path_buf)) {
-        let _ = fs::remove_file(sm.join("WinMac.lnk"));
+        let _ = fs::remove_file(sm.join("Machdock.lnk"));
     }
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let _ = hkcu.delete_subkey_all(format!(r"{UNINSTALL_KEY}\{SELF_KEY}"));
@@ -999,9 +999,9 @@ mod tests {
 
     #[test]
     fn setup_program_is_known_by_its_name() {
-        assert!(is_setup_name(Path::new(r"C:\Users\x\Downloads\WinMac-Setup.exe")));
-        assert!(is_setup_name(Path::new("winmac-SETUP (1).exe")));
-        assert!(!is_setup_name(Path::new(r"C:\Setup\WinMac.exe")));
+        assert!(is_setup_name(Path::new(r"C:\Users\x\Downloads\Machdock-Setup.exe")));
+        assert!(is_setup_name(Path::new("machdock-SETUP (1).exe")));
+        assert!(!is_setup_name(Path::new(r"C:\Setup\Machdock.exe")));
     }
 
     #[test]
@@ -1011,7 +1011,7 @@ mod tests {
 }
 
 // ---------------------------------------------------------------------------
-// Command line: `winmac --install <dmg|zip|app> [App-Name]`
+// Command line: `machdock --install <dmg|zip|app> [App-Name]`
 // ---------------------------------------------------------------------------
 
 /// Installs the (first or named) app of an image without the window. Returns the exit code.
@@ -1020,7 +1020,7 @@ pub fn install_cli(args: &[String]) -> i32 {
     // SAFETY: plain Win32 call; output goes to the calling terminal, if any.
     unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
     let Some(src) = args.first() else {
-        eprintln!("Aufruf: winmac --install <Datei.dmg|.zip|.app> [App-Name]");
+        eprintln!("Aufruf: machdock --install <Datei.dmg|.zip|.app> [App-Name]");
         return 2;
     };
     let report = |p: Progress| {

@@ -1,9 +1,9 @@
-// Layout, drawing and events. Everything is painted into one canvas view that WinMac provides;
+// Layout, drawing and events. Everything is painted into one canvas view that Machdock provides;
 // only text fields are real controls.
 
 import Observation
 
-// MARK: functions of WinMac (src/macrt/objc/swiftui.rs)
+// MARK: functions of Machdock (src/macrt/objc/swiftui.rs)
 
 typealias WMCallback = @convention(c) (UnsafeRawPointer, Int32, UnsafePointer<CChar>, UnsafePointer<CChar>) -> Void
 @_silgen_name("wm_log") func wm_log(_ s: UnsafePointer<CChar>)
@@ -555,7 +555,7 @@ final class Host {
         view = UnsafeMutableRawPointer(bitPattern: 1)!
         view = wm_canvas(me, hostEvent)
     }
-    deinit { for r in states.values { (r as? Removable)?.removed() }; wm_forget(view); for p in watched.values { p._winmacForget(key) } }
+    deinit { for r in states.values { (r as? Removable)?.removed() }; wm_forget(view); for p in watched.values { p._machdockForget(key) } }
     var me: UnsafeRawPointer { UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque()) }
     var key: Int { Int(bitPattern: me) }
 
@@ -585,7 +585,7 @@ final class Host {
     func watch(_ p: ObservableObjectPublisher) {
         if watched[ObjectIdentifier(p)] != nil { return }
         watched[ObjectIdentifier(p)] = p
-        p._winmacListen(key) { [weak self] in self?.invalidate() }
+        p._machdockListen(key) { [weak self] in self?.invalidate() }
     }
     /// Show the views again in the next turn of the run loop.
     func invalidate() {

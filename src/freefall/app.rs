@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Instant;
 
-pub const OWNER_TITLE: &str = "WinMac Freefall";
+pub const OWNER_TITLE: &str = "Machdock Freefall";
 const TIMER_FRAME: usize = 1;
 const HK_TALK: i32 = 1;
 const HK_OPEN: i32 = 2;
@@ -141,8 +141,8 @@ impl App {
             remembered: vec![],
             insert_pending: false,
             forced_mode: None,
-            // Test hook: WINMAC_BRAIN_AUTOSEND sends one request once connected.
-            autosend: std::env::var("WINMAC_BRAIN_AUTOSEND").ok().filter(|t| !t.is_empty()),
+            // Test hook: MACHDOCK_BRAIN_AUTOSEND sends one request once connected.
+            autosend: std::env::var("MACHDOCK_BRAIN_AUTOSEND").ok().filter(|t| !t.is_empty()),
             esc_down: false,
             last_frame: 0.0,
             quit: false,
@@ -158,8 +158,8 @@ impl App {
         self.refresh_tray();
         register_hotkeys();
         win::set_timer(TIMER_FRAME, 16);
-        // Test hook: WINMAC_BRAIN_TAB=1 opens Settings, =2 History, =3 the popover.
-        match std::env::var("WINMAC_BRAIN_TAB").ok().as_deref() {
+        // Test hook: MACHDOCK_BRAIN_TAB=1 opens Settings, =2 History, =3 the popover.
+        match std::env::var("MACHDOCK_BRAIN_TAB").ok().as_deref() {
             Some("1") => self.show(WinId::Settings),
             Some("2") => self.show(WinId::History),
             Some("3") => self.toggle_popover(),
@@ -1179,7 +1179,7 @@ impl App {
     fn report(&self) -> String {
         let s = &self.m.settings;
         let mut out = vec![
-            format!("Freefall for Windows (WinMac {}), Freefall {}", env!("CARGO_PKG_VERSION"), self.m.version),
+            format!("Freefall for Windows (Machdock {}), Freefall {}", env!("CARGO_PKG_VERSION"), self.m.version),
             format!("Windows: {}", std::env::var("OS").unwrap_or_default()),
             format!("Mode: {}", s.effective_mode().wire()),
             format!("Model: {}", s.spec()),

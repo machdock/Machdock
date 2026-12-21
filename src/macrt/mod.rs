@@ -1,4 +1,4 @@
-//! WinMac macOS runtime: runs x86_64 macOS Mach-O executables natively on Windows x64.
+//! Machdock macOS runtime: runs x86_64 macOS Mach-O executables natively on Windows x64.
 //!
 //! macOS on Intel uses the System V AMD64 ABI, so guest code runs directly on the
 //! CPU; every libSystem import is bound to an `extern "sysv64"` shim in `shims`.
@@ -28,7 +28,7 @@ use std::path::Path;
 
 pub struct Inspection {
     pub archs: Vec<String>,
-    /// The file has code WinMac runs: Intel code, or arm64 code for the emulator.
+    /// The file has code Machdock runs: Intel code, or arm64 code for the emulator.
     pub has_x86_64: bool,
     pub dylibs: Vec<String>,
     pub missing_dylibs: Vec<String>,
@@ -53,7 +53,7 @@ pub fn inspect(binary: &Path) -> Result<Inspection> {
         let shown: Vec<&str> = a.missing_symbols.iter().take(8).map(|s| s.as_str()).collect();
         let hard = !reasons.is_empty();
         reasons.push(format!(
-            "{n} benötigte Systemfunktion(en) bildet WinMac noch nicht nach ({}{}).{}",
+            "{n} benötigte Systemfunktion(en) bildet Machdock noch nicht nach ({}{}).{}",
             shown.join(", "),
             if n > shown.len() { ", …" } else { "" },
             if hard { "" } else { " Ein Start ist möglich, bricht aber ab, sobald das Programm eine davon aufruft." }
@@ -231,7 +231,7 @@ fn missing_dylib_reason(missing: &[String]) -> String {
         p.contains("appkit") || p.contains("cocoa") || p.contains("swiftui") || p.contains("qtgui") || p.contains("qtwidgets")
     });
     format!(
-        "Das Programm benötigt macOS-Bibliotheken, die WinMac nicht nachbildet: {}{}.{} \
+        "Das Programm benötigt macOS-Bibliotheken, die Machdock nicht nachbildet: {}{}.{} \
          Ausführbar sind derzeit Kommandozeilenprogramme (libSystem) sowie einfachere Objective-C- und Swift-Programme mit Foundation/AppKit.",
         shown.join(", "),
         if seen.len() > shown.len() { format!(" und {} weitere", seen.len() - shown.len()) } else { String::new() },
@@ -257,8 +257,8 @@ fn analyze<'a>(data: &'a [u8], binary: Option<&Path>) -> Result<Analysis<'a>> {
     let archs: Vec<String> = slices.iter().map(|s| macho::cpu_name(s.cpu, s.sub)).collect();
     // Intel code runs directly; a program without it is interpreted in its arm64 form
     let arm = slices.iter().find(|s| s.cpu == macho::CPU_ARM64 && s.sub & 0xFF != 2);
-    // WINMAC_ARCH=arm64 (for tests) prefers the arm64 form of a program that has both
-    let force = arm.is_some() && std::env::var_os("WINMAC_ARCH").is_some_and(|v| v == "arm64");
+    // MACHDOCK_ARCH=arm64 (for tests) prefers the arm64 form of a program that has both
+    let force = arm.is_some() && std::env::var_os("MACHDOCK_ARCH").is_some_and(|v| v == "arm64");
     let x86 = slices.iter().find(|s| s.cpu == macho::CPU_X86_64 && !force).or(arm);
     let mut a = Analysis {
         arm: x86.is_some_and(|s| s.cpu == macho::CPU_ARM64),
@@ -274,10 +274,10 @@ fn analyze<'a>(data: &'a [u8], binary: Option<&Path>) -> Result<Analysis<'a>> {
     };
     let Some(x86) = x86 else {
         let msg = if slices.iter().any(|s| s.cpu == macho::CPU_ARM64) {
-            "Nur für Apple-Silicon mit Zeigersignaturen (arm64e) gebaut – das führt WinMac nicht aus.".to_string()
+            "Nur für Apple-Silicon mit Zeigersignaturen (arm64e) gebaut – das führt Machdock nicht aus.".to_string()
         } else {
             format!(
-                "Architektur {} wird nicht unterstützt – WinMac kann nur 64-Bit-Intel-Programme (x86_64) ausführen.",
+                "Architektur {} wird nicht unterstützt – Machdock kann nur 64-Bit-Intel-Programme (x86_64) ausführen.",
                 archs.join(", ")
             )
         };
@@ -303,7 +303,7 @@ fn analyze<'a>(data: &'a [u8], binary: Option<&Path>) -> Result<Analysis<'a>> {
         }
         macho::Entry::UnixThread => a.blockers.push(
             "Das Programm nutzt das veraltete Startformat LC_UNIXTHREAD (sehr alte macOS-Version oder statisch gelinkt) \
-             – das unterstützt WinMac nicht."
+             – das unterstützt Machdock nicht."
                 .into(),
         ),
         macho::Entry::None if m.filetype == macho::MH_EXECUTE => {
@@ -351,7 +351,7 @@ fn analyze<'a>(data: &'a [u8], binary: Option<&Path>) -> Result<Analysis<'a>> {
     Ok(a)
 }
 
-/// Developer aid (`--survey <binary>…`): what the programs need and WinMac does not have yet.
+/// Developer aid (`--survey <binary>…`): what the programs need and Machdock does not have yet.
 /// Lines: binary, kind (`arch`/`lib`/`sym`/`sel`), library, name.
 pub fn survey(binary: &Path) -> Result<()> {
     let data = std::fs::read(binary)?;

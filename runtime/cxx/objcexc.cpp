@@ -60,18 +60,18 @@ __attribute__((visibility("default"))) void objc_end_catch() { abi::__cxa_end_ca
 __attribute__((visibility("default"))) _Unwind_Reason_Code __objc_personality_v0(int v, _Unwind_Action a, uint64_t c, _Unwind_Exception *e, _Unwind_Context *x) {
     return __gxx_personality_v0(v, a, c, e, x);
 }
-// Uncaught exceptions: WinMac shows the message.
-[[noreturn]] void _winmac_uncaught(id, const char *, const char *);
+// Uncaught exceptions: Machdock shows the message.
+[[noreturn]] void _machdock_uncaught(id, const char *, const char *);
 [[noreturn]] static void on_terminate() {
     std::type_info *t = abi::__cxa_current_exception_type();
-    if (!t) _winmac_uncaught(nullptr, "std::terminate", nullptr);
+    if (!t) _machdock_uncaught(nullptr, "std::terminate", nullptr);
     if (((TypeInfo *)t)->vtable == objc_ehtype_vtable + 2) {
         Thrown *x = (Thrown *)((char *)t - offsetof(Thrown, type));
-        _winmac_uncaught(x->obj, nullptr, nullptr);
+        _machdock_uncaught(x->obj, nullptr, nullptr);
     }
     const char *what = nullptr;
     try { throw; } catch (std::exception &e) { what = e.what(); } catch (...) {}
-    _winmac_uncaught(nullptr, t->name(), what);
+    _machdock_uncaught(nullptr, t->name(), what);
 }
 __attribute__((constructor)) static void setup() { std::set_terminate(on_terminate); }
 }

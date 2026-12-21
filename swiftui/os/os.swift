@@ -1,4 +1,4 @@
-// WinMac's own version of the Swift layer over os_log. Log text goes nowhere, as on a Mac without a log reader.
+// Machdock's own version of the Swift layer over os_log. Log text goes nowhere, as on a Mac without a log reader.
 import os_c
 
 public func os_log(_ type: os_log_type_t, dso: UnsafeRawPointer = #dsohandle, log: OS_os_log = .default, _ message: StaticString, _ args: CVarArg...) {}

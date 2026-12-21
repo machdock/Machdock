@@ -1783,6 +1783,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "machdock"
+version = "2.2.0"
+dependencies = [
+ "anyhow",
+ "bzip2",
+ "cosmic-text",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.3.4",
+ "hayro-jpeg2000",
+ "icns",
+ "image",
+ "junction",
+ "lzfse_rust",
+ "lzma-rs",
+ "mslnk",
+ "plist",
+ "rcgen",
+ "rfd",
+ "rust-glass",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2",
+ "tiny-skia",
+ "tungstenite",
+ "ureq",
+ "walkdir",
+ "windows",
+ "windows-sys 0.101.0",
+ "winit",
+ "winreg",
+ "winresource",
+ "zip",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4418,44 +4456,6 @@ dependencies = [
  "x11-dl",
  "x11rb",
  "xkbcommon-dl",
-]
-
-[[package]]
-name = "winmac"
-version = "2.1.0"
-dependencies = [
- "anyhow",
- "bzip2",
- "cosmic-text",
- "crc32fast",
- "flate2",
- "getrandom 0.3.4",
- "hayro-jpeg2000",
- "icns",
- "image",
- "junction",
- "lzfse_rust",
- "lzma-rs",
- "mslnk",
- "plist",
- "rcgen",
- "rfd",
- "rust-glass",
- "rustls",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "tiny-skia",
- "tungstenite",
- "ureq",
- "walkdir",
- "windows",
- "windows-sys 0.101.0",
- "winit",
- "winreg",
- "winresource",
- "zip",
 ]
 
 [[package]]

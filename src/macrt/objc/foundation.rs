@@ -1506,7 +1506,7 @@ extern "sysv64" fn pi_host_name(_o: Id, _s: Sel) -> Id {
     str_ar(&std::env::var("COMPUTERNAME").unwrap_or_else(|_| "localhost".into()))
 }
 extern "sysv64" fn pi_os_version(_o: Id, _s: Sel) -> Id {
-    str_ar(&format!("Version {} (WinMac unter Windows)", super::found2::os_version_text()))
+    str_ar(&format!("Version {} (Machdock unter Windows)", super::found2::os_version_text()))
 }
 extern "sysv64" fn pi_cpu_count(_o: Id, _s: Sel) -> u64 {
     std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as u64

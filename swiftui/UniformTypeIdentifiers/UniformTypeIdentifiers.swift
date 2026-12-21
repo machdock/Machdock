@@ -1,4 +1,4 @@
-// WinMac's own version of the Swift layer over file types; the table itself is on the Windows side (uti.rs).
+// Machdock's own version of the Swift layer over file types; the table itself is on the Windows side (uti.rs).
 @_exported import UniformTypeIdentifiers
 import Foundation
 

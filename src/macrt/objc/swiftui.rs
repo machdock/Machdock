@@ -1,4 +1,4 @@
-//! Window side of WinMac's own SwiftUI (`swiftui/` in the repository, a Swift library):
+//! Window side of Machdock's own SwiftUI (`swiftui/` in the repository, a Swift library):
 //! one canvas view that paints a display list, reports clicks, hovering and the wheel, and
 //! carries real text fields. The Swift side does the layout and calls the `wm_…` functions.
 //! Also a small reminder store for apps that use EventKit.
@@ -1054,7 +1054,7 @@ pub fn script(cmd: &str, arg: &str) {
     }
 }
 
-// ---------------------------------------------------------------- EventKit: reminders kept by WinMac
+// ---------------------------------------------------------------- EventKit: reminders kept by Machdock
 
 #[derive(Clone, Default)]
 struct Cal {
@@ -1081,10 +1081,10 @@ struct Store {
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
 
 fn store_file() -> std::path::PathBuf {
-    if let Some(p) = std::env::var_os("WINMAC_REMINDERS_FILE") {
+    if let Some(p) = std::env::var_os("MACHDOCK_REMINDERS_FILE") {
         return p.into();
     }
-    std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("WinMac").join("Reminders.json")
+    std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Machdock").join("Reminders.json")
 }
 fn store<R>(f: impl FnOnce(&mut Store) -> R) -> R {
     let mut g = STORE.lock().unwrap_or_else(|e| e.into_inner());

@@ -195,7 +195,7 @@ pub fn install_from(id: &str, store: bool) -> Result<()> {
         bail!("{}", crate::i18n::tr("winget ist nicht installiert. Installiere den „App-Installer“ aus dem Microsoft Store."));
     }
     Command::new("cmd")
-        .args(["/c", "start", "WinMac – winget", "cmd", "/k"])
+        .args(["/c", "start", "Machdock – winget", "cmd", "/k"])
         .args(["winget", "install", "--id", id, "-e", "--source", if store { "msstore" } else { "winget" }])
         .stdin(Stdio::null())
         .stdout(Stdio::null())

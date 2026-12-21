@@ -47,7 +47,7 @@ SOFTWARE.
 Licensed under the Apache License 2.0 with Runtime Library Exception, see `assets/swift/LICENSE.txt`.
 
 All other Swift libraries there (`SwiftUI`, `Combine`, `SwiftData`, `FoundationNew`, `Network` …)
-are WinMac's own code (`swiftui/`); they contain nothing from Apple's frameworks of the same name.
+are Machdock's own code (`swiftui/`); they contain nothing from Apple's frameworks of the same name.
 
 ## LLVM libc++, libc++abi, libunwind
 
@@ -57,7 +57,7 @@ are WinMac's own code (`swiftui/`); they contain nothing from Apple's frameworks
 
 ## nekodrop
 
-WinMac.exe carries the unmodified installer of nekodrop 3.5.8 (`assets/nekodrop`), Copyright (c) the nekodrop
+Machdock.exe carries the unmodified installer of nekodrop 3.5.8 (`assets/nekodrop`), Copyright (c) the nekodrop
 project, licensed under the GNU General Public License version 2 (`LICENSE-nekodrop.txt`). It is a separate
-program that WinMac only installs and removes at the user's request. Source code:
+program that Machdock only installs and removes at the user's request. Source code:
 https://github.com/zheznanohana/nekodrop/tree/v3.5.8

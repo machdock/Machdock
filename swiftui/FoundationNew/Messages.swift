@@ -150,7 +150,7 @@ extension Decimal {
 @available(macOS 11, *) @_originallyDefinedIn(module: "Observation", macOS 11.1)
 public struct Observations<Element: Sendable, Failure: Error>: AsyncSequence, @unchecked Sendable {
     let emit: () throws -> Element
-    /// `emit` belongs to some actor; WinMac takes the main one.
+    /// `emit` belongs to some actor; Machdock takes the main one.
     public init(_ emit: @escaping () throws -> Element) { self.emit = emit }
     public struct Iterator: AsyncIteratorProtocol {
         let emit: () throws -> Element

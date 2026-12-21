@@ -237,7 +237,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("winmac-cpio-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("machdock-cpio-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn stopped_unpacking_leaves_nothing_behind() {
-        let dst = std::env::temp_dir().join(format!("winmac-cpio-stop-{}", std::process::id()));
+        let dst = std::env::temp_dir().join(format!("machdock-cpio-stop-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dst);
         // one file of 5 bytes in the old format, then the trailer is missing: the archive ends early
         let mut a = Vec::new();

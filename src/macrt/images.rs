@@ -226,7 +226,7 @@ fn load_image(
             continue;
         };
         // A Swift library the app brings along may lack code for this processor (apps for both kinds of
-        // Mac often carry the Intel code only): WinMac's own copy takes its place.
+        // Mac often carry the Intel code only): Machdock's own copy takes its place.
         let lacks = |f: &Path| std::fs::read(f).ok().is_some_and(|b| macho::slices(&b).is_ok_and(|s| macho::pick(&s).is_none()));
         let file = match file.file_name().map(|n| n.to_string_lossy().into_owned()) {
             Some(n) if n.starts_with("libswift") && lacks(&file) => super::swiftrt::find(&n).unwrap_or(file),
@@ -257,7 +257,7 @@ fn load_image(
         cx.by_path.insert(key, Some(i));
         deps.push(Dep::Image(i));
     }
-    // WinMac's SwiftUI is linked without naming what it needs.
+    // Machdock's SwiftUI is linked without naming what it needs.
     if path.file_name().is_some_and(|n| n == "SwiftUI") {
         for name in ["_Concurrency", "Foundation", "CoreGraphics", "Observation", "SwiftNew", "FoundationNew", "UniformTypeIdentifiers", "CoreTransferable", "Symbols", "DeveloperToolsSupport", "AppKit"] {
             let Some(file) = super::swiftrt::find(&format!("libswift{name}.dylib")) else { continue };
@@ -267,12 +267,12 @@ fn load_image(
             }
         }
     }
-    // Newer SDKs put the Swift side of a framework into the framework itself; WinMac has it as a library.
+    // Newer SDKs put the Swift side of a framework into the framework itself; Machdock has it as a library.
     if m.dylibs.iter().any(|d| d.path.ends_with("/libswiftCore.dylib")) {
         let names = m.dylibs.iter().filter_map(|d| d.path.strip_prefix("/System/Library/Frameworks/")?.split(".framework/").next());
         // They need the finished Foundation library; a later image loads them if it is not there yet.
         let based = |cx: &Ctx| cx.by_path.iter().any(|(p, i)| i.is_some() && p.file_name().is_some_and(|n| n == "libswiftFoundation.dylib"));
-        // The parts of Foundation that are newer than its open source library are a library of WinMac.
+        // The parts of Foundation that are newer than its open source library are a library of Machdock.
         for name in names.flat_map(|n| [n].into_iter().chain(if n == "Foundation" { &["SwiftNew", "FoundationNew"][..] } else { &[] }.iter().copied())) {
             let Some(file) = super::swiftrt::find(&format!("libswift{name}.dylib")) else { continue };
             let key = std::fs::canonicalize(&file).unwrap_or(file.clone());
@@ -283,7 +283,7 @@ fn load_image(
     }
 
     let exports = m.export_table().unwrap_or_default();
-    let trace = std::env::var_os("WINMAC_MACRT_TRACE").is_some();
+    let trace = std::env::var_os("MACHDOCK_MACRT_TRACE").is_some();
     let resolve = |imp: &Import, slide: u64| -> Resolution {
         // Swift 6 keeps constant arrays in the program; the older library knows their base class only.
         // A few other parts are in a different module here than in Apple's libraries.

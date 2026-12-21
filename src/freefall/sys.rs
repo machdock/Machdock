@@ -223,7 +223,7 @@ pub fn window_apps() -> Vec<String> {
 /// "Open Freefall at login": a Run entry for this install (HKCU, this user only).
 pub fn set_run_at_login(on: bool, install_dir: &std::path::Path) {
     let Ok((key, _)) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run") else { return };
-    let name = "WinMac Freefall";
+    let name = "Machdock Freefall";
     if on {
         if let Ok(exe) = std::env::current_exe() {
             let _ = key.set_value(name, &format!("\"{}\" --brain-app \"{}\"", exe.display(), install_dir.display()));

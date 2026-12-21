@@ -1,4 +1,4 @@
-/* Minimal Foundation declarations for WinMac test apps (subset implemented by WinMac). */
+/* Minimal Foundation declarations for Machdock test apps (subset implemented by Machdock). */
 #pragma once
 #include <objc/objc.h>          /* from zig's bundled (open-source objc4) headers */
 #include <objc/NSObjCRuntime.h> /* NSInteger / NSUInteger */

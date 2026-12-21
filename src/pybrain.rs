@@ -1,9 +1,9 @@
 //! Python "brain" bundles: Mac apps whose real logic is a pure-Python package shipped with
 //! its own CPython in `Contents/Resources/brain` (manifest.json + python/). The Mac binary
-//! itself (Swift UI shell) cannot run, but the brain can: WinMac installs the official
+//! itself (Swift UI shell) cannot run, but the brain can: Machdock installs the official
 //! Windows build of the same CPython minor version from python.org, the pinned dependencies
 //! as Windows wheels from PyPI (every download is SHA-256 checked), and copies the app's own
-//! package from the bundle. A native WinMac window (`src/freefall/`, the original app's UI ported to Win32) then talks to it.
+//! package from the bundle. A native Machdock window (`src/freefall/`, the original app's UI ported to Win32) then talks to it.
 
 use crate::model::{Progress, PyDist, PythonCore};
 use anyhow::{Context, Result, anyhow, bail};
@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-/// Overlay folder with WinMac's own Python files (kept apart from the app's code).
-pub const OVERLAY_DIR: &str = "winmac-overlay";
+/// Overlay folder with Machdock's own Python files (kept apart from the app's code).
+pub const OVERLAY_DIR: &str = "machdock-overlay";
 /// Written into the install dir: what was installed (read by the brain window).
 pub const BRAIN_INFO: &str = "brain.json";
 
@@ -322,7 +322,7 @@ fn is_final_release(v: &str) -> bool {
 // ---------------------------------------------------------------------------
 
 fn agent() -> ureq::Agent {
-    ureq::Agent::config_builder().user_agent("WinMac").timeout_global(Some(std::time::Duration::from_secs(600))).build().into()
+    ureq::Agent::config_builder().user_agent("Machdock").timeout_global(Some(std::time::Duration::from_secs(600))).build().into()
 }
 
 /// Small text file (checksum lists) from an allowed host.
@@ -529,7 +529,7 @@ pub struct BrainInfo {
 
 pub fn read_info(install_dir: &Path) -> Result<BrainInfo> {
     let text = fs::read_to_string(install_dir.join(BRAIN_INFO))
-        .with_context(|| format!("{} fehlt – ist das eine WinMac-Installation?", install_dir.join(BRAIN_INFO).display()))?;
+        .with_context(|| format!("{} fehlt – ist das eine Machdock-Installation?", install_dir.join(BRAIN_INFO).display()))?;
     serde_json::from_str(&text).context("brain.json ist beschädigt")
 }
 
@@ -749,8 +749,8 @@ pub fn install_core(app_name: &str, core: &PythonCore, opts: &CoreOptions, stagi
     let site = home.join("Lib").join("site-packages");
     fs::create_dir_all(&site)?;
     if opts.full_python {
-        // The full build has the normal search path; only WinMac's overlay is added.
-        fs::write(site.join("winmac.pth"), format!("..\\..\\..\\{OVERLAY_DIR}\n"))?;
+        // The full build has the normal search path; only Machdock's overlay is added.
+        fs::write(site.join("machdock.pth"), format!("..\\..\\..\\{OVERLAY_DIR}\n"))?;
     } else {
         write_pth(&home, &cp)?;
     }
@@ -857,7 +857,7 @@ pub fn install_core(app_name: &str, core: &PythonCore, opts: &CoreOptions, stagi
         }
     }
 
-    // 6. WinMac's overlay (helpers + minimal compatibility shims).
+    // 6. Machdock's overlay (helpers + minimal compatibility shims).
     write_overlay(&staging.join(OVERLAY_DIR))?;
 
     // 7. Smoke test: the app's package imports on Windows.
@@ -902,7 +902,7 @@ pub fn install_core(app_name: &str, core: &PythonCore, opts: &CoreOptions, stagi
 }
 
 /// The embeddable package ignores PYTHONPATH and only uses its `._pth` file: add
-/// site-packages and WinMac's overlay, and turn on `site` (needed for .pth files, e.g. pywin32).
+/// site-packages and Machdock's overlay, and turn on `site` (needed for .pth files, e.g. pywin32).
 fn write_pth(home: &Path, cp: &str) -> Result<()> {
     let num = cp.trim_start_matches("cp");
     let pth = home.join(format!("python{num}._pth"));
@@ -934,23 +934,23 @@ fn copy_python_tree(src: &Path, dst: &Path) -> Result<()> {
     Ok(())
 }
 
-pub const ACTOR_PY: &str = include_str!("pybrain/winmac_actor.py");
+pub const ACTOR_PY: &str = include_str!("pybrain/machdock_actor.py");
 pub const SITECUSTOMIZE_PY: &str = include_str!("pybrain/sitecustomize.py");
 
 fn write_overlay(dir: &Path) -> Result<()> {
     fs::create_dir_all(dir)?;
-    fs::write(dir.join("winmac_actor.py"), ACTOR_PY)?;
+    fs::write(dir.join("machdock_actor.py"), ACTOR_PY)?;
     fs::write(dir.join("sitecustomize.py"), SITECUSTOMIZE_PY)?;
     fs::write(
         dir.join("README.txt"),
-        "Von WinMac ergänzt (nicht Teil der Mac-App):\n\
-         winmac_actor.py  – führt Maus/Tastatur-Befehle mit dem Windows-Backend der App aus\n\
+        "Von Machdock ergänzt (nicht Teil der Mac-App):\n\
+         machdock_actor.py  – führt Maus/Tastatur-Befehle mit dem Windows-Backend der App aus\n\
          sitecustomize.py – kleine Kompatibilitätsanpassungen für Windows\n",
     )?;
     Ok(())
 }
 
-/// Rewrites the overlay of an existing install (after a WinMac update).
+/// Rewrites the overlay of an existing install (after a Machdock update).
 pub fn refresh_overlay(install_dir: &Path) {
     let _ = write_overlay(&install_dir.join(OVERLAY_DIR));
 }
@@ -1019,7 +1019,7 @@ mod tests {
 
     #[test]
     fn pure_dist_copy() {
-        let dir = std::env::temp_dir().join(format!("winmac-copydist-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("machdock-copydist-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let src = dir.join("src");
         fs::create_dir_all(src.join("demo").join("__pycache__")).unwrap();
@@ -1096,7 +1096,7 @@ mod tests {
 
     #[test]
     fn wheel_extraction() {
-        let dir = std::env::temp_dir().join(format!("winmac-wheel-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("machdock-wheel-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let whl = dir.join("demo-1.0-py3-none-any.whl");
@@ -1136,24 +1136,24 @@ mod tests {
 
     #[test]
     fn detects_freefall_bundle() {
-        // Optional: WINMAC_FREEFALL_APP=<path to Freefall.app>
-        let Some(app) = std::env::var_os("WINMAC_FREEFALL_APP").map(PathBuf::from) else { return };
+        // Optional: MACHDOCK_FREEFALL_APP=<path to Freefall.app>
+        let Some(app) = std::env::var_os("MACHDOCK_FREEFALL_APP").map(PathBuf::from) else { return };
         let (brain, m) = detect(&app.join("Contents").join("Resources")).expect("no brain detected");
         assert!(brain.ends_with("brain"));
         assert_eq!(m.package, "freefall");
         assert!(m.dependencies.len() > 40);
     }
 
-    /// Opt-in: WINMAC_BRAIN_INTEGRATION=1 and WINMAC_FREEFALL_APP=<Freefall.app>.
+    /// Opt-in: MACHDOCK_BRAIN_INTEGRATION=1 and MACHDOCK_FREEFALL_APP=<Freefall.app>.
     /// Installs into a temp dir (downloads ~100 MB) and runs `freefall doctor`.
     #[test]
     fn integration_install_and_doctor() {
-        if std::env::var_os("WINMAC_BRAIN_INTEGRATION").is_none() {
+        if std::env::var_os("MACHDOCK_BRAIN_INTEGRATION").is_none() {
             return;
         }
-        let app = PathBuf::from(std::env::var_os("WINMAC_FREEFALL_APP").expect("WINMAC_FREEFALL_APP"));
+        let app = PathBuf::from(std::env::var_os("MACHDOCK_FREEFALL_APP").expect("MACHDOCK_FREEFALL_APP"));
         let (brain, m) = detect(&app.join("Contents").join("Resources")).expect("no brain");
-        let dir = std::env::temp_dir().join("winmac-brain-it");
+        let dir = std::env::temp_dir().join("machdock-brain-it");
         let _ = fs::remove_dir_all(dir.join("app"));
         let staging = dir.join("app");
         fs::create_dir_all(&staging).unwrap();

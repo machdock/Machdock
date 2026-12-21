@@ -1,4 +1,4 @@
-// Interface of the Foundation overlay (open source, Swift 5.x) as far as WinMac's own modules use it;
+// Interface of the Foundation overlay (open source, Swift 5.x) as far as Machdock's own modules use it;
 // the code comes from libswiftFoundation at run time.
 @_exported import Foundation
 @_exported import CoreGraphics

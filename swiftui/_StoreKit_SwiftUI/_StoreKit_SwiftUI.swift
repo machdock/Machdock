@@ -1,4 +1,4 @@
-// WinMac's own StoreKit views: products always count as not available.
+// Machdock's own StoreKit views: products always count as not available.
 import Foundation
 import FoundationNew
 import StoreKit

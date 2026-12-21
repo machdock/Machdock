@@ -1,4 +1,4 @@
-//! The Dock: a small window of its own (`winmac --dock`) at the bottom of the screen with the installed
+//! The Dock: a small window of its own (`machdock --dock`) at the bottom of the screen with the installed
 //! Mac apps, as on a Mac. Its first tile opens the Launchpad, a grid of all apps with a search field.
 
 use super::*;
@@ -7,12 +7,12 @@ use std::sync::atomic::Ordering;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-pub const TITLE: &str = "WinMac Dock";
+pub const TITLE: &str = "Machdock Dock";
 const TILE: f32 = 62.0;
 const DOCK_H: f32 = 82.0;
 const PAD_SIZE: (f32, f32) = (860.0, 580.0);
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const RUN_NAME: &str = "WinMacDock";
+const RUN_NAME: &str = "MachdockDock";
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
@@ -38,7 +38,7 @@ pub fn set_running(on: bool) {
             let _ = std::process::Command::new(exe).arg("--dock").spawn();
         }
     } else {
-        // SAFETY: asks that window to close; it is WinMac's own.
+        // SAFETY: asks that window to close; it is Machdock's own.
         unsafe { PostMessageW(find(), WM_CLOSE, 0, 0) };
     }
 }
@@ -59,7 +59,7 @@ pub fn set_autostart(on: bool) {
     }
 }
 
-/// Width of the Dock in points for `n` apps (plus the Launchpad and the WinMac tile).
+/// Width of the Dock in points for `n` apps (plus the Launchpad and the Machdock tile).
 fn dock_width(n: usize) -> f32 {
     (n.min(14) + 2) as f32 * (TILE + 10.0) + 20.0
 }
@@ -81,7 +81,7 @@ struct Dock {
     /// Size the window was last given, in points.
     placed: Option<(f32, f32)>,
     dark: bool,
-    /// WinMac's own icon, for the tile that opens it.
+    /// Machdock's own icon, for the tile that opens it.
     own: Option<ImageId>,
     back: Option<(ImageId, bool)>,
 }
@@ -137,7 +137,7 @@ impl Dock {
         r.clicked()
     }
 
-    fn open_winmac() {
+    fn open_machdock() {
         if let Ok(exe) = std::env::current_exe() {
             let _ = std::process::Command::new(exe).spawn();
         }
@@ -152,7 +152,7 @@ impl App for Dock {
             ctx.add_image(i.width(), i.height(), i.into_raw())
         });
         // for screenshots: start with the Launchpad open
-        self.pad = std::env::var_os("WINMAC_DOCK_PAD").is_some();
+        self.pad = std::env::var_os("MACHDOCK_DOCK_PAD").is_some();
     }
 
     fn window_created(&mut self, window: &winit::window::Window) {
@@ -223,7 +223,7 @@ impl App for Dock {
                     if ui.add(Button::new(tr("Dock beenden")).small()).clicked() {
                         quit = true;
                     }
-                    if ui.add(Button::new(tr("WinMac öffnen")).small()).clicked() {
+                    if ui.add(Button::new(tr("Machdock öffnen")).small()).clicked() {
                         open_main = true;
                     }
                 });
@@ -231,7 +231,7 @@ impl App for Dock {
             ui.add(TextEdit::new(&mut query).hint(tr("Apps suchen")).width(300.0));
             ui.space(8.0);
             if apps.is_empty() {
-                ui.secondary(tr("Noch keine Mac-Apps installiert. Öffne in WinMac eine DMG und installiere sie; sie erscheint dann hier und im Dock."));
+                ui.secondary(tr("Noch keine Mac-Apps installiert. Öffne in Machdock eine DMG und installiere sie; sie erscheint dann hier und im Dock."));
                 return;
             }
             if shown.is_empty() {
@@ -263,7 +263,7 @@ impl App for Dock {
             self.query.clear();
         }
         if open_main {
-            Self::open_winmac();
+            Self::open_machdock();
             self.pad = false;
         }
         if quit {
@@ -281,7 +281,7 @@ pub fn run() -> Result<(), String> {
     // SAFETY: a named mutex that lives as long as this process.
     unsafe {
         use windows_sys::Win32::Foundation::GetLastError;
-        windows_sys::Win32::System::Threading::CreateMutexW(std::ptr::null(), 0, wide("WinMacDock").as_ptr());
+        windows_sys::Win32::System::Threading::CreateMutexW(std::ptr::null(), 0, wide("MachdockDock").as_ptr());
         if GetLastError() == 183 {
             return Ok(());
         }

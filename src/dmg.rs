@@ -13,9 +13,9 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MAX_NESTED_DEPTH: usize = 4;
 const MB: u64 = 1024 * 1024;
 
-/// Root of all temporary extractions: `%TEMP%\WinMac`.
+/// Root of all temporary extractions: `%TEMP%\Machdock`.
 pub fn temp_root() -> PathBuf {
-    std::env::temp_dir().join("WinMac")
+    std::env::temp_dir().join("Machdock")
 }
 
 /// Delete all temporary extractions (errors are ignored).
@@ -27,7 +27,7 @@ pub fn cleanup_temp() {
 pub fn find_7zip() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
 
-    // Bundled copy next to winmac.exe (needs 7z.dll for DMG/HFS/APFS support).
+    // Bundled copy next to machdock.exe (needs 7z.dll for DMG/HFS/APFS support).
     if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
         if dir.join("7z.dll").is_file() {
             candidates.push(dir.join("7z.exe"));
@@ -109,7 +109,7 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
         Native::NotApplicable(reason) => {
             let seven = seven.as_ref().with_context(|| match &reason {
                 Some(r) => crate::tf!("Die Datei konnte nicht gelesen werden: {}", r),
-                None => crate::i18n::tr("Dieses Dateiformat kann WinMac ohne 7-Zip nicht entpacken. \
+                None => crate::i18n::tr("Dieses Dateiformat kann Machdock ohne 7-Zip nicht entpacken. \
                          DMG-Dateien gehen immer, für .pkg/.zip/.xip bitte 7-Zip installieren (https://www.7-zip.org).")
                     .into(),
             })?;
@@ -182,7 +182,7 @@ pub fn open(source: &Path, progress: &dyn Fn(Progress)) -> Result<OpenedImage> {
 
     if saw_pkg {
         notes.push(
-            crate::i18n::tr("Enthält einen .pkg-Installer: WinMac hat dessen Payload entpackt. \
+            crate::i18n::tr("Enthält einen .pkg-Installer: Machdock hat dessen Payload entpackt. \
              Installationsskripte (preinstall/postinstall) werden unter Windows nicht ausgeführt.")
                 .into(),
         );
@@ -230,7 +230,7 @@ fn native_extract(source: &Path, dest: &Path, progress: &dyn Fn(Progress)) -> Na
     }
     if let Ok(f) = crate::dmgfs::FileDev::open(source) {
         if crate::dmgfs::udif::is_encrypted(&f) {
-            return Native::Fatal(anyhow::anyhow!("{}", crate::i18n::tr("Diese DMG ist mit einem Passwort verschlüsselt. Verschlüsselte DMGs kann WinMac nicht öffnen.")));
+            return Native::Fatal(anyhow::anyhow!("{}", crate::i18n::tr("Diese DMG ist mit einem Passwort verschlüsselt. Verschlüsselte DMGs kann Machdock nicht öffnen.")));
         }
     }
     let last = std::cell::Cell::new(-1i32);
@@ -444,7 +444,7 @@ fn run_7z(
         .arg("-bso0")
         .arg("-bse2")
         // Dummy password: encrypted images fail fast instead of waiting for input.
-        .arg("-pWinMacKeinPasswort")
+        .arg("-pMachdockKeinPasswort")
         .arg(out_arg)
         .arg("--")
         .arg(archive)

@@ -95,7 +95,7 @@ pub fn extract_image(path: &std::path::Path, dest: &std::path::Path, progress: &
     use anyhow::{bail, Context};
     let file: Arc<dyn ReadAt> = Arc::new(FileDev::open(path).with_context(|| format!("{} konnte nicht geöffnet werden", path.display()))?);
     if udif::is_encrypted(file.as_ref()) {
-        bail!("Diese DMG ist mit einem Passwort verschlüsselt. Verschlüsselte DMGs kann WinMac nicht öffnen.");
+        bail!("Diese DMG ist mit einem Passwort verschlüsselt. Verschlüsselte DMGs kann Machdock nicht öffnen.");
     }
     // Compressed partitions are first unpacked in parallel into temp files (fast, all cores);
     // if that fails (e.g. disk full) the lazy, chunk-cached device is used instead.
@@ -108,7 +108,7 @@ pub fn extract_image(path: &std::path::Path, dest: &std::path::Path, progress: &
         if wanted.is_empty() {
             img.fs_volumes()
         } else {
-            let tmp_dir = std::env::temp_dir().join("WinMac");
+            let tmp_dir = std::env::temp_dir().join("Machdock");
             let _ = std::fs::create_dir_all(&tmp_dir);
             let n = wanted.len();
             let mut v = Vec::new();

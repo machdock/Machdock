@@ -1,4 +1,4 @@
-//! WinMac user interface, built on rust-glass (GPU-rendered Liquid Glass).
+//! Machdock user interface, built on rust-glass (GPU-rendered Liquid Glass).
 
 use crate::model::*;
 use crate::i18n::tr;
@@ -37,11 +37,11 @@ pub fn run() -> Result<(), String> {
         return airdrop_page::shot(args.get(1).map_or("", String::as_str));
     }
 
-    // `winmac.exe --uninstall <id>` (called from Windows "Apps & Features").
+    // `machdock.exe --uninstall <id>` (called from Windows "Apps & Features").
     if args.first().is_some_and(|a| a == "--uninstall") {
         if let Some(id) = args.get(1) {
             let yes = rfd::MessageDialog::new()
-                .set_title("WinMac")
+                .set_title("Machdock")
                 .set_description(crate::tf!("„{}“ wirklich deinstallieren?", id))
                 .set_buttons(rfd::MessageButtons::YesNo)
                 .show();
@@ -50,7 +50,7 @@ pub fn run() -> Result<(), String> {
                     Ok(()) => tr("Deinstalliert.").to_string(),
                     Err(e) => crate::tf!("Fehler: {}", format!("{e:#}")),
                 };
-                rfd::MessageDialog::new().set_title("WinMac").set_description(msg).show();
+                rfd::MessageDialog::new().set_title("Machdock").set_description(msg).show();
             }
         }
         return Ok(());
@@ -58,37 +58,37 @@ pub fn run() -> Result<(), String> {
 
     if args.first().is_some_and(|a| a == "--uninstall-self") {
         let yes = rfd::MessageDialog::new()
-            .set_title(tr("WinMac deinstallieren"))
-            .set_description(tr("WinMac wirklich von diesem PC entfernen?"))
+            .set_title(tr("Machdock deinstallieren"))
+            .set_description(tr("Machdock wirklich von diesem PC entfernen?"))
             .set_buttons(rfd::MessageButtons::YesNo)
             .show();
         if yes == rfd::MessageDialogResult::Yes {
             let n = install::list_installed().len();
             let with_apps = n > 0
                 && rfd::MessageDialog::new()
-                    .set_title(tr("WinMac deinstallieren"))
-                    .set_description(crate::tf!("Sollen auch die {} mit WinMac installierten Apps entfernt werden?", n))
+                    .set_title(tr("Machdock deinstallieren"))
+                    .set_description(crate::tf!("Sollen auch die {} mit Machdock installierten Apps entfernt werden?", n))
                     .set_buttons(rfd::MessageButtons::YesNo)
                     .show()
                     == rfd::MessageDialogResult::Yes;
             let msg = match install::uninstall_self(with_apps) {
-                Ok(()) => tr("WinMac wurde entfernt.").to_string(),
+                Ok(()) => tr("Machdock wurde entfernt.").to_string(),
                 Err(e) => crate::tf!("Fehler: {}", format!("{e:#}")),
             };
-            rfd::MessageDialog::new().set_title("WinMac").set_description(msg).show();
+            rfd::MessageDialog::new().set_title("Machdock").set_description(msg).show();
         }
         return Ok(());
     }
 
-    // Started as the setup program (`WinMac-Setup.exe`, or `--setup`): install and open the installed copy.
+    // Started as the setup program (`Machdock-Setup.exe`, or `--setup`): install and open the installed copy.
     if install::is_setup_start(&args) && !install::is_running_installed() {
         let silent = args.iter().any(|a| a == "--silent");
         let text = crate::tf!(
-            "WinMac {} auf diesem PC installieren?\n\nWinMac kommt nach {}, ins Startmenü und in die Windows-Einstellungen unter „Installierte Apps“ (dort lässt es sich wieder entfernen). DMG-Dateien öffnen sich danach mit WinMac. Administratorrechte braucht es nicht.",
+            "Machdock {} auf diesem PC installieren?\n\nMachdock kommt nach {}, ins Startmenü und in die Windows-Einstellungen unter „Installierte Apps“ (dort lässt es sich wieder entfernen). DMG-Dateien öffnen sich danach mit Machdock. Administratorrechte braucht es nicht.",
             env!("CARGO_PKG_VERSION"),
             install::self_install_dir().display()
         );
-        if !silent && rfd::MessageDialog::new().set_title(tr("WinMac installieren")).set_description(text).set_buttons(rfd::MessageButtons::OkCancel).show() != rfd::MessageDialogResult::Ok {
+        if !silent && rfd::MessageDialog::new().set_title(tr("Machdock installieren")).set_description(text).set_buttons(rfd::MessageButtons::OkCancel).show() != rfd::MessageDialogResult::Ok {
             return Ok(());
         }
         match install::install_self() {
@@ -102,9 +102,9 @@ pub fn run() -> Result<(), String> {
                     std::process::exit(1);
                 }
                 rfd::MessageDialog::new()
-                    .set_title(tr("WinMac installieren"))
+                    .set_title(tr("Machdock installieren"))
                     .set_level(rfd::MessageLevel::Error)
-                    .set_description(crate::tf!("Die Installation ist fehlgeschlagen:\n{}\n\nLäuft WinMac noch? Dann bitte schliessen und noch einmal versuchen.", format!("{e:#}")))
+                    .set_description(crate::tf!("Die Installation ist fehlgeschlagen:\n{}\n\nLäuft Machdock noch? Dann bitte schliessen und noch einmal versuchen.", format!("{e:#}")))
                     .show();
             }
         }
@@ -118,14 +118,14 @@ pub fn run() -> Result<(), String> {
         rust_glass::app::WindowIcon { width: i.width(), height: i.height(), rgba: i.into_raw() }
     });
     let options = Options {
-        title: "WinMac".into(),
+        title: "Machdock".into(),
         size: (1120.0, 740.0),
         min_size: (820.0, 560.0),
         icon,
         title_bar_follows_theme: true,
         ..Default::default()
     };
-    rust_glass::run(options, WinMacApp::new(initial_file))
+    rust_glass::run(options, MachdockApp::new(initial_file))
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +146,7 @@ struct Settings {
     appearance: Appearance,
     glass_tint: f32,
     reduce_transparency: bool,
-    /// AirDrop was on when WinMac was last closed.
+    /// AirDrop was on when Machdock was last closed.
     airdrop_on: bool,
     /// The name other devices see; empty = the PC's name.
     airdrop_name: String,
@@ -168,19 +168,28 @@ impl Default for Settings {
 
 fn settings_path() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("WinMac").join("settings.json")
+    let new = base.join("Machdock").join("settings.json");
+    // the program had another name up to 2.1; take its settings along once
+    if !new.exists() {
+        let old = base.join(concat!("Win", "Mac")).join("settings.json");
+        if old.exists() {
+            let _ = std::fs::create_dir_all(base.join("Machdock"));
+            let _ = std::fs::copy(&old, &new);
+        }
+    }
+    new
 }
 
-/// A path as the interface shows it. For pictures (`WINMAC_DEMO`) the user's own folders are replaced.
+/// A path as the interface shows it. For pictures (`MACHDOCK_DEMO`) the user's own folders are replaced.
 pub fn shown_path(p: &Path) -> String {
-    if std::env::var_os("WINMAC_DEMO").is_none() {
+    if std::env::var_os("MACHDOCK_DEMO").is_none() {
         return p.display().to_string();
     }
     let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    format!("C:\\WinMac\\{name}")
+    format!("C:\\Machdock\\{name}")
 }
 
-/// The language code chosen in the settings; empty when WinMac follows Windows.
+/// The language code chosen in the settings; empty when Machdock follows Windows.
 pub fn language_setting() -> String {
     load_settings().language
 }
@@ -225,13 +234,13 @@ enum Msg {
     Official(Result<String, String>),
     /// A Mac app from the suggestions was downloaded (or not).
     Fetched(Result<PathBuf, String>),
-    /// GitHub was asked for a newer WinMac.
+    /// GitHub was asked for a newer Machdock.
     UpdateFound(Result<Option<update::Update>, String>),
-    /// The new WinMac is in place (the program to start) or not.
+    /// The new Machdock is in place (the program to start) or not.
     Updated(Result<PathBuf, String>),
 }
 
-/// Where WinMac's own update stands.
+/// Where Machdock's own update stands.
 #[derive(Default)]
 enum UpdateState {
     #[default]
@@ -251,7 +260,7 @@ const PAGE_DISCOVER: usize = 2;
 const PAGE_AIRDROP: usize = 3;
 const PAGE_SETTINGS: usize = 4;
 
-struct WinMacApp {
+struct MachdockApp {
     page: usize,
     settings: Settings,
     system_dark: bool,
@@ -287,7 +296,7 @@ struct WinMacApp {
     disc: discover_page::DiscoverUi,
 }
 
-impl WinMacApp {
+impl MachdockApp {
     fn new(initial_file: Option<PathBuf>) -> Self {
         let (tx, rx) = channel();
         Self {
@@ -428,7 +437,7 @@ impl WinMacApp {
 
     fn start_update(&mut self, u: update::Update) {
         self.update = UpdateState::Installing;
-        self.spawn(&crate::tf!("Lade WinMac {} …", u.version), move |progress| Msg::Updated(update::install(&u, progress).map_err(|e| format!("{e:#}"))));
+        self.spawn(&crate::tf!("Lade Machdock {} …", u.version), move |progress| Msg::Updated(update::install(&u, progress).map_err(|e| format!("{e:#}"))));
     }
 
     fn start_official(&mut self, asset: oss::WindowsAsset) {
@@ -472,7 +481,7 @@ impl WinMacApp {
                     self.progress = None;
                     match r {
                         Ok(app) => {
-                            ctx.toast(Some(Icon::Check), crate::tf!("{} ist installiert – im Startmenü unter „WinMac“.", app.name));
+                            ctx.toast(Some(Icon::Check), crate::tf!("{} ist installiert – im Startmenü unter „Machdock“.", app.name));
                             self.installed = install::list_installed();
                         }
                         Err(e) => self.show_error(e),
@@ -490,7 +499,7 @@ impl WinMacApp {
                 Msg::UpdateFound(r) => {
                     self.update = match r {
                         Ok(Some(u)) => {
-                            ctx.toast(Some(Icon::Download), crate::tf!("WinMac {} ist da. Du findest es in den Einstellungen.", u.version));
+                            ctx.toast(Some(Icon::Download), crate::tf!("Machdock {} ist da. Du findest es in den Einstellungen.", u.version));
                             UpdateState::Found(u)
                         }
                         Ok(None) => UpdateState::UpToDate,
@@ -564,7 +573,7 @@ impl WinMacApp {
             Ok(path) => {
                 self.dmg_assoc = install::is_dmg_associated();
                 self.self_installed = true;
-                ctx.toast(Some(Icon::Check), tr("WinMac ist installiert – Startmenü, „Apps“ und .dmg-Doppelklick."));
+                ctx.toast(Some(Icon::Check), tr("Machdock ist installiert – Startmenü, „Apps“ und .dmg-Doppelklick."));
                 if !install::is_running_installed() {
                     let _ = std::process::Command::new(&path).spawn();
                     ctx.host_commands.push(HostCommand::Close);
@@ -750,22 +759,22 @@ fn arm_only(app: &AppInfo) -> bool {
 
 fn explain(app: &AppInfo) -> String {
     if arm_only(app) {
-        return tr("Diese App gibt es nur für Apple-Chips (arm64), eine Intel-Fassung ist nicht enthalten. WinMac installiert sie und führt sie mit dem eingebauten ARM64-Emulator der WinMac-Runtime aus. Das ist langsamer als bei Intel-Apps, und bei großen Apps fehlt noch manches – beim Start sagt WinMac genau, was.").into();
+        return tr("Diese App gibt es nur für Apple-Chips (arm64), eine Intel-Fassung ist nicht enthalten. Machdock installiert sie und führt sie mit dem eingebauten ARM64-Emulator der Machdock-Runtime aus. Das ist langsamer als bei Intel-Apps, und bei großen Apps fehlt noch manches – beim Start sagt Machdock genau, was.").into();
     }
     match &app.kind {
         AppKind::Electron { has_native_modules: false, version, .. } => crate::tf!(
-            "Diese App basiert auf Electron{}. WinMac lädt die passende offizielle Windows-Runtime von GitHub (Prüfsumme wird kontrolliert) und verpackt den App-Code neu – danach läuft sie wie ein normales Windows-Programm.",
+            "Diese App basiert auf Electron{}. Machdock lädt die passende offizielle Windows-Runtime von GitHub (Prüfsumme wird kontrolliert) und verpackt den App-Code neu – danach läuft sie wie ein normales Windows-Programm.",
             version.as_ref().map(|v| format!(" {v}")).unwrap_or_default()
         ),
         AppKind::Electron { .. } => tr("Electron-App mit nativen macOS-Modulen. Die Oberfläche läuft meist, einzelne Funktionen können fehlen. Gibt es eine offizielle Windows-Version, ist die die bessere Wahl.").into(),
-        AppKind::Java { .. } => tr("Java-App: Der Programmcode ist plattformunabhängig und läuft mit einer Java-Runtime unter Windows. WinMac legt dafür eine Verknüpfung an.").into(),
-        AppKind::WineWrapped { .. } => tr("Dieses Paket ist eigentlich ein Windows-Programm, das auf dem Mac mit Wine lief. WinMac holt die enthaltene Windows-EXE heraus und installiert sie direkt.").into(),
+        AppKind::Java { .. } => tr("Java-App: Der Programmcode ist plattformunabhängig und läuft mit einer Java-Runtime unter Windows. Machdock legt dafür eine Verknüpfung an.").into(),
+        AppKind::WineWrapped { .. } => tr("Dieses Paket ist eigentlich ein Windows-Programm, das auf dem Mac mit Wine lief. Machdock holt die enthaltene Windows-EXE heraus und installiert sie direkt.").into(),
         AppKind::Unity => tr("Unity-Spiel: Die Engine ist macOS-spezifisch. Hol dir die Windows-Version (z. B. bei Steam, itch.io oder beim Entwickler).").into(),
-        AppKind::PyBrain { .. } => tr("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein Python-Programm. WinMac installiert dafür Python von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert) und zeigt die App in einem eigenen WinMac-Fenster.").into(),
-        AppKind::CoreApp { .. } if crate::coreapp::has_own_window(app) => tr("Python-App mit plattformübergreifender Oberfläche: WinMac installiert Python für Windows von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert). Die App öffnet danach ihr Original-Fenster.").into(),
-        AppKind::CoreApp { lang } => crate::tf!("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein {}-Programm. WinMac installiert den Kern für Windows und startet ihn in einem eigenen WinMac-Fenster.", lang.label()),
+        AppKind::PyBrain { .. } => tr("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein Python-Programm. Machdock installiert dafür Python von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert) und zeigt die App in einem eigenen Machdock-Fenster.").into(),
+        AppKind::CoreApp { .. } if crate::coreapp::has_own_window(app) => tr("Python-App mit plattformübergreifender Oberfläche: Machdock installiert Python für Windows von python.org und die nötigen Pakete von PyPI (Prüfsummen werden kontrolliert). Die App öffnet danach ihr Original-Fenster.").into(),
+        AppKind::CoreApp { lang } => crate::tf!("Die Oberfläche dieser App ist macOS-Code, ihre eigentliche Logik aber ein {}-Programm. Machdock installiert den Kern für Windows und startet ihn in einem eigenen Machdock-Fenster.", lang.label()),
         AppKind::Python => tr("Python-App (py2app): Enthält macOS-spezifische Bibliotheken und läuft daher nicht direkt. Viele Python-Tools gibt es auch für Windows.").into(),
-        AppKind::Native => tr("Native macOS-App: WinMac installiert sie und startet sie mit der eigenen WinMac-Runtime. Viele Apps mit AppKit- oder SwiftUI-Oberfläche laufen schon, bei anderen fehlt noch etwas – beim Start sagt WinMac genau, was. Am besten läuft die Windows-Version, viele Apps gibt es für beide Systeme.").into(),
+        AppKind::Native => tr("Native macOS-App: Machdock installiert sie und startet sie mit der eigenen Machdock-Runtime. Viele Apps mit AppKit- oder SwiftUI-Oberfläche laufen schon, bei anderen fehlt noch etwas – beim Start sagt Machdock genau, was. Am besten läuft die Windows-Version, viele Apps gibt es für beide Systeme.").into(),
     }
 }
 
@@ -773,18 +782,18 @@ fn explain(app: &AppInfo) -> String {
 // App
 // ---------------------------------------------------------------------------
 
-impl App for WinMacApp {
+impl App for MachdockApp {
     fn setup(&mut self, ctx: &mut Context) {
         self.waker = ctx.waker();
         // tests and screenshots: start on a given page
-        if let Some(p) = std::env::var("WINMAC_PAGE").ok().and_then(|p| p.parse::<usize>().ok()).filter(|p| *p <= PAGE_SETTINGS) {
+        if let Some(p) = std::env::var("MACHDOCK_PAGE").ok().and_then(|p| p.parse::<usize>().ok()).filter(|p| *p <= PAGE_SETTINGS) {
             self.page = p;
         }
         ctx.theme.accent = Color::BLUE;
         self.airdrop_setup();
         update::clean_up();
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        if self.settings.auto_update && now.saturating_sub(self.settings.update_checked) >= 24 * 3600 && std::env::var_os("WINMAC_PAGE").is_none() && !HEADLESS.load(std::sync::atomic::Ordering::Relaxed) {
+        if self.settings.auto_update && now.saturating_sub(self.settings.update_checked) >= 24 * 3600 && std::env::var_os("MACHDOCK_PAGE").is_none() && !HEADLESS.load(std::sync::atomic::Ordering::Relaxed) {
             self.start_update_check();
         }
         if let Some(p) = self.pending_open.take() {
@@ -836,11 +845,11 @@ impl App for WinMacApp {
     }
 }
 
-impl WinMacApp {
+impl MachdockApp {
     fn sidebar(&mut self, ui: &mut Ui) {
         let tc = ui.surface.text_color();
         ui.space(26.0);
-        ui.styled_text("WinMac", TextStyle::new(22.0).weight(Weight::Bold), tc);
+        ui.styled_text("Machdock", TextStyle::new(22.0).weight(Weight::Bold), tc);
         ui.caption(tr("Mac-Apps unter Windows"));
         ui.space(14.0);
         let lib = if self.installed.is_empty() {
@@ -897,7 +906,7 @@ impl WinMacApp {
 
         if self.opened.is_none() {
             ui.heading(tr("Mac-App öffnen"));
-            ui.secondary(tr("Zieh eine .dmg-, .zip- oder .pkg-Datei ins Fenster. WinMac zeigt dir, was drin ist und ob es unter Windows laufen kann."));
+            ui.secondary(tr("Zieh eine .dmg-, .zip- oder .pkg-Datei ins Fenster. Machdock zeigt dir, was drin ist und ob es unter Windows laufen kann."));
             ui.space(8.0);
 
             if !self.self_installed {
@@ -907,11 +916,11 @@ impl WinMacApp {
                         let accent = ui.ctx.theme.accent;
                         ui.painter().icon(r.center(), 22.0, Icon::Info, accent);
                         ui.vertical(420.0, |ui| {
-                            ui.strong(tr("WinMac ist noch nicht installiert"));
+                            ui.strong(tr("Machdock ist noch nicht installiert"));
                             ui.caption(tr("Dann erscheint es im Startmenü und öffnet DMGs per Doppelklick."));
                         });
                         ui.horizontal_right(|ui| {
-                            if ui.add(Button::new(tr("WinMac installieren")).icon(Icon::Download).prominent()).clicked() {
+                            if ui.add(Button::new(tr("Machdock installieren")).icon(Icon::Download).prominent()).clicked() {
                                 self.do_install_self(ui.ctx);
                             }
                         });
@@ -933,17 +942,17 @@ impl WinMacApp {
                     self.pick_file();
                 }
                 ui.space(4.0);
-                ui.caption(tr("DMGs mit HFS+ und APFS liest WinMac selbst – ohne Zusatzprogramme."));
+                ui.caption(tr("DMGs mit HFS+ und APFS liest Machdock selbst – ohne Zusatzprogramme."));
                 ui.space(20.0);
             });
 
-            section(ui, tr("Was WinMac kann"), |ui| {
+            section(ui, tr("Was Machdock kann"), |ui| {
                 let rows = [
                     (GREEN, tr("Electron-Apps"), tr("werden mit der offiziellen Windows-Runtime neu verpackt und installiert.")),
                     (GREEN, tr("Java-Apps"), tr("laufen mit einer installierten Java-Runtime (z. B. OpenJDK).")),
                     (GREEN, tr("Wine-Pakete"), tr("enthalten eine echte Windows-EXE – die wird direkt installiert.")),
-                    (ORANGE, tr("Native Mac-Apps"), tr("(Swift, SwiftUI, Cocoa; Intel und Apple-Chips) laufen in der WinMac-Runtime, einfachere gut, grosse nur teilweise.")),
-                    (RED, tr("Was nicht geht"), tr("Spiele mit Metal, Chromium-Browser und sehr grosse Programme. Dafür sucht WinMac die Windows-Version.")),
+                    (ORANGE, tr("Native Mac-Apps"), tr("(Swift, SwiftUI, Cocoa; Intel und Apple-Chips) laufen in der Machdock-Runtime, einfachere gut, grosse nur teilweise.")),
+                    (RED, tr("Was nicht geht"), tr("Spiele mit Metal, Chromium-Browser und sehr grosse Programme. Dafür sucht Machdock die Windows-Version.")),
                 ];
                 for (c, t, d) in rows {
                     ui.horizontal(|ui| {
@@ -1041,8 +1050,8 @@ impl WinMacApp {
                         let (txt, col) = match support {
                             Support::Installable => (tr("Installierbar"), GREEN),
                             Support::Experimental => (tr("Experimentell"), ORANGE),
-                            Support::Runtime if arm_only(app) => (tr("WinMac-Runtime mit ARM64-Emulator (experimentell)"), ORANGE),
-                            Support::Runtime => (tr("WinMac-Runtime (experimentell)"), ORANGE),
+                            Support::Runtime if arm_only(app) => (tr("Machdock-Runtime mit ARM64-Emulator (experimentell)"), ORANGE),
+                            Support::Runtime => (tr("Machdock-Runtime (experimentell)"), ORANGE),
                             Support::Unsupported => (tr("Läuft nicht unter Windows"), RED),
                         };
                         badge(ui, txt, col);
@@ -1076,7 +1085,7 @@ impl WinMacApp {
                 if support != Support::Unsupported {
                     let label = match support {
                         Support::Experimental if !matches!(app.kind, AppKind::CoreApp { .. }) => tr("Trotzdem installieren"),
-                        Support::Runtime => tr("Mit WinMac-Runtime installieren"),
+                        Support::Runtime => tr("Mit Machdock-Runtime installieren"),
                         _ => tr("Installieren"),
                     };
                     let enabled = !busy && (!needs_version || override_ok);
@@ -1123,7 +1132,7 @@ impl WinMacApp {
         // What the bundle consists of and which parts run on Windows.
         if !app.runtimes.is_empty() {
             let d = coreapp::describe(app);
-            section(ui, tr("Was WinMac gefunden hat"), |ui| {
+            section(ui, tr("Was Machdock gefunden hat"), |ui| {
                 for (title, items, color) in [(tr("Gefunden"), &d.found, Color::BLUE), (tr("Läuft unter Windows"), &d.runs, GREEN), (tr("Läuft nicht"), &d.not_runs, ORANGE)] {
                     if !items.is_empty() {
                         colored(ui, title, color);
@@ -1228,7 +1237,7 @@ impl WinMacApp {
             }
             Some(Ok(Some(a))) => {
                 ui.strong(&crate::tf!("Windows-Version gefunden: {} ({})", a.name, human_size(a.size)));
-                ui.caption(&crate::tf!("Von github.com/{}  ·  {}. WinMac kennt das Projekt nur aus den Angaben in der App. Prüfe, ob es das richtige ist, bevor du installierst.", a.repo, a.tag));
+                ui.caption(&crate::tf!("Von github.com/{}  ·  {}. Machdock kennt das Projekt nur aus den Angaben in der App. Prüfe, ob es das richtige ist, bevor du installierst.", a.repo, a.tag));
                 ui.horizontal(|ui| {
                     if a.is_installer() && ui.add_enabled(!busy, |ui| ui.add(Button::new(tr("Herunterladen und installieren")).icon(Icon::Download).prominent()).clicked()) {
                         self.start_official(a.clone());
@@ -1245,7 +1254,7 @@ impl WinMacApp {
 
     fn page_library(&mut self, ui: &mut Ui) {
         ui.heading(tr("Bibliothek"));
-        ui.secondary(tr("Mit WinMac installierte Apps. Sie stehen auch im Startmenü unter „WinMac“ und in den Windows-Einstellungen unter „Apps“."));
+        ui.secondary(tr("Mit Machdock installierte Apps. Sie stehen auch im Startmenü unter „Machdock“ und in den Windows-Einstellungen unter „Apps“."));
         ui.space(6.0);
 
         if self.installed.is_empty() {
@@ -1315,7 +1324,7 @@ impl WinMacApp {
         ui.space(6.0);
         let before = self.settings.clone();
 
-        section(ui, tr("WinMac auf diesem PC"), |ui| {
+        section(ui, tr("Machdock auf diesem PC"), |ui| {
             let title = if self.self_installed { tr("Installiert") } else { tr("Nicht installiert (portable Version)") };
             SettingsRow::new(title).icon(Icon::Window, if self.self_installed { GREEN } else { ORANGE }).show(ui, |ui| {
                 if !self.self_installed {
@@ -1343,7 +1352,7 @@ impl WinMacApp {
 
         section(ui, tr("Updates"), |ui| {
             let (mut check, mut get, mut restart) = (false, None, None);
-            SettingsRow::new(&format!("WinMac {}", env!("CARGO_PKG_VERSION"))).icon(Icon::Download, GREEN).show(ui, |ui| match &self.update {
+            SettingsRow::new(&format!("Machdock {}", env!("CARGO_PKG_VERSION"))).icon(Icon::Download, GREEN).show(ui, |ui| match &self.update {
                 UpdateState::Checking => {
                     ui.add(Spinner::new().size(16.0));
                 }
@@ -1366,10 +1375,10 @@ impl WinMacApp {
             });
             match &self.update {
                 UpdateState::UpToDate => {
-                    ui.caption(tr("WinMac ist aktuell."));
+                    ui.caption(tr("Machdock ist aktuell."));
                 }
                 UpdateState::Found(u) => {
-                    ui.caption(&crate::tf!("Neu: {} ({}). WinMac prüft die Datei vor dem Einsetzen gegen die Prüfsumme von GitHub.", u.page, human_size(u.size)));
+                    ui.caption(&crate::tf!("Neu: {} ({}). Machdock prüft die Datei vor dem Einsetzen gegen die Prüfsumme von GitHub.", u.page, human_size(u.size)));
                 }
                 UpdateState::Ready(_) => {
                     ui.caption(tr("Die neue Version ist eingesetzt und läuft nach dem Neustart."));
@@ -1382,7 +1391,7 @@ impl WinMacApp {
             SettingsRow::new(tr("Einmal am Tag nach Updates suchen")).icon(Icon::Search, Color::TEAL).show(ui, |ui| {
                 ui.add(Toggle::new(&mut self.settings.auto_update));
             });
-            ui.caption(&crate::tf!("WinMac fragt dafür nur die öffentliche Seite github.com/{} ab und sendet nichts über dich oder diesen PC.", update::REPO));
+            ui.caption(&crate::tf!("Machdock fragt dafür nur die öffentliche Seite github.com/{} ab und sendet nichts über dich oder diesen PC.", update::REPO));
             if check {
                 self.start_update_check();
             } else if let Some(u) = get {
@@ -1509,10 +1518,10 @@ impl WinMacApp {
             });
         });
 
-        section(ui, tr("Über WinMac"), |ui| {
+        section(ui, tr("Über Machdock"), |ui| {
             ui.secondary(&crate::tf!("Version {}  ·  Oberfläche: rust-glass 0.4", env!("CARGO_PKG_VERSION")));
             ui.label(
-                tr("macOS-Programme (Mach-O) laufen unter Windows nicht nativ. WinMac entpackt DMGs, erkennt plattformübergreifende Apps \
+                tr("macOS-Programme (Mach-O) laufen unter Windows nicht nativ. Machdock entpackt DMGs, erkennt plattformübergreifende Apps \
                  (Electron, Java, Wine-Pakete) und installiert sie mit Windows-Runtimes – oder hilft dir, die offizielle Windows-Version zu finden."),
             );
         });

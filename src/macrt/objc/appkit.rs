@@ -1,10 +1,10 @@
 //! AppKit subset mapped to Win32 (runs on the guest thread).
 //!
-//! NSWindow → top-level window ("WinMacNSWindow"); plain NSViews are logical
+//! NSWindow → top-level window ("MachdockNSWindow"); plain NSViews are logical
 //! containers; controls (NSButton, NSTextField) become child HWNDs of the top-level
 //! window positioned from the view hierarchy (Cocoa bottom-left coordinates converted
 //! to top-left, scaled by the window DPI). Views that draw themselves (drawRect:) or
-//! take mouse events get a "WinMacNSView" child window. The main menu becomes a
+//! take mouse events get a "MachdockNSView" child window. The main menu becomes a
 //! Win32 menu bar plus accelerator table on every window.
 //!
 //! Lock discipline: never call Win32 functions that can send messages (and so
@@ -354,7 +354,7 @@ fn app<R>(f: impl FnOnce(&mut App) -> R) -> R {
     let _h = super::held(1);
     let mut g = APP.lock().unwrap_or_else(|e| e.into_inner());
     let a = g.get_or_insert_with(|| {
-        let script: Vec<String> = std::env::var("WINMAC_GUI_SCRIPT")
+        let script: Vec<String> = std::env::var("MACHDOCK_GUI_SCRIPT")
             .ok()
             .map(|s| s.split(';').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect())
             .unwrap_or_default();
@@ -382,7 +382,7 @@ fn app<R>(f: impl FnOnce(&mut App) -> R) -> R {
             script,
             script_pos: 0,
             script_pause: None,
-            hidden: match std::env::var("WINMAC_GUI_HIDDEN") {
+            hidden: match std::env::var("MACHDOCK_GUI_HIDDEN") {
                 Ok(v) => v != "0",
                 Err(_) => test_mode,
             },
@@ -640,7 +640,7 @@ struct Place {
     moved: bool,
 }
 
-/// Labels painted by WinMac below `v`.
+/// Labels painted by Machdock below `v`.
 fn label_views(v: Id) -> Vec<Id> {
     let mut out = Vec::new();
     let mut stack = vec![v];
@@ -910,7 +910,7 @@ fn create_hwnd(v: Id, parent: Hwnd, scale: f64) {
     });
     let Some(s) = s else { return };
     let (class, mut style, ex) = if s.custom || vread(v, more::is_painted) {
-        ("WinMacNSView", 0u32, 0u32)
+        ("MachdockNSView", 0u32, 0u32)
     } else {
         match s.kind {
             Kind::Button => {
@@ -1750,7 +1750,7 @@ extern "sysv64" fn w_init_content(o: Id, _s: Sel, r: Rect, style: u64, _backing:
     });
     let (ws, ex) = win_styles(style);
     let rc = outer_rect(r, style, false, win::dpi_of(0));
-    let cls = wide("WinMacNSWindow");
+    let cls = wide("MachdockNSWindow");
     let title = wide("");
     // SAFETY: registered window class; parameters valid.
     let hwnd = unsafe {
@@ -2276,7 +2276,7 @@ extern "sysv64" fn a_hide(_o: Id, _s: Sel, _x: Id) {
 extern "sysv64" fn a_about(_o: Id, _s: Sel, _x: Id) {
     let name = app_name();
     let version = foundation::info_string("CFBundleShortVersionString").unwrap_or_default();
-    let info = if version.is_empty() { "Läuft mit WinMac unter Windows.".to_string() } else { format!("Version {version}\n\nLäuft mit WinMac unter Windows.") };
+    let info = if version.is_empty() { "Läuft mit Machdock unter Windows.".to_string() } else { format!("Version {version}\n\nLäuft mit Machdock unter Windows.") };
     show_alert(&format!("Über {name}"), &name, &info, &[], false);
 }
 extern "sysv64" fn a_is_running(_o: Id, _s: Sel) -> i8 {
@@ -3831,8 +3831,8 @@ fn start_script() {
     if !test_mode() {
         return;
     }
-    let step = std::env::var("WINMAC_GUI_STEP_MS").ok().and_then(|s| s.parse().ok()).unwrap_or(40u32);
-    let timeout = std::env::var("WINMAC_GUI_TIMEOUT_MS").ok().and_then(|s| s.parse().ok()).unwrap_or(15_000u32);
+    let step = std::env::var("MACHDOCK_GUI_STEP_MS").ok().and_then(|s| s.parse().ok()).unwrap_or(40u32);
+    let timeout = std::env::var("MACHDOCK_GUI_TIMEOUT_MS").ok().and_then(|s| s.parse().ok()).unwrap_or(15_000u32);
     // SAFETY: thread timers on the guest thread.
     unsafe {
         SetTimer(std::ptr::null_mut(), 0, step, Some(script_tick));

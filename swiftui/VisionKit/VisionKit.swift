@@ -1,11 +1,11 @@
-// WinMac's own VisionKit: pictures are shown, text in them is not recognised.
+// Machdock's own VisionKit: pictures are shown, text in them is not recognised.
 import AppKit
 import Foundation
 import _Concurrency
 
 struct NotSupported: Error {}
 public final class ImageAnalysis: @unchecked Sendable { public var transcript: String { "" }; init() {} }
-@objc(VKCWinMacAnalyzer) final class Dummy: NSObject {}
+@objc(VKCMachdockAnalyzer) final class Dummy: NSObject {}
 public final class ImageAnalyzer {
     public struct AnalysisTypes: OptionSet, Sendable {
         public let rawValue: UInt

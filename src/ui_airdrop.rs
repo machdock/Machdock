@@ -65,7 +65,7 @@ enum FunkMsg {
 
 fn funk_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("WinMac").join("Funk")
+    base.join("Machdock").join("Funk")
 }
 
 /// What of a received AirDrop belongs on the clipboard: its link, or the text of a single small text file.
@@ -142,8 +142,8 @@ pub(super) fn open_link(url: &str) {
     }
 }
 
-impl WinMacApp {
-    /// Switches AirDrop on if it was on when WinMac was last closed.
+impl MachdockApp {
+    /// Switches AirDrop on if it was on when Machdock was last closed.
     pub(super) fn airdrop_setup(&mut self) {
         self.ad.name = self.settings.airdrop_name.clone();
         if self.settings.airdrop_on {
@@ -241,7 +241,7 @@ impl WinMacApp {
     }
 
     /// The question whether to take what another device offers.
-    /// Switches the radio on (installs the nekodrop WinMac carries) or off (removes it). Only after the
+    /// Switches the radio on (installs the nekodrop Machdock carries) or off (removes it). Only after the
     /// user's switch; Windows asks for administrator rights.
     fn funk_switch(&mut self, on: bool) {
         let (tx, rx) = std::sync::mpsc::channel();
@@ -279,7 +279,7 @@ impl WinMacApp {
         }
         if self.ad.funk_there && self.ad.link.is_none() && !matches!(self.ad.funk, Funk::Working(_)) {
             let waker = self.waker.clone();
-            // nekodrop's own window and autostart are not needed; WinMac is the way in
+            // nekodrop's own window and autostart are not needed; Machdock is the way in
             std::thread::spawn(funk::hide);
             self.ad.link = Some(funklink::Link::start(move || {
                 if let Some(w) = &waker {
@@ -307,7 +307,7 @@ impl WinMacApp {
             return;
         }
         let text = crate::tf!(
-            "WinMac richtet das mitgelieferte nekodrop {} ein. Windows fragt dafür nach Administratorrechten.\n\n\
+            "Machdock richtet das mitgelieferte nekodrop {} ein. Windows fragt dafür nach Administratorrechten.\n\n\
              nekodrop ist ein fremdes Open-Source-Programm. Es übernimmt den WLAN-Treiber dieses PCs und läuft als Systemdienst. \
              Dabei kann das WLAN kurz ausfallen. Der Schalter entfernt es auch wieder und gibt das WLAN an Windows zurück.",
             funk::VERSION
@@ -382,7 +382,7 @@ impl WinMacApp {
                 if differs && ui.add(Button::new(tr("Übernehmen")).small()).clicked() {
                     rename = true;
                 }
-                let hint = if std::env::var_os("WINMAC_DEMO").is_some() { "My PC".to_string() } else { pc_name() };
+                let hint = if std::env::var_os("MACHDOCK_DEMO").is_some() { "My PC".to_string() } else { pc_name() };
                 ui.add(TextEdit::new(&mut self.ad.name).hint(&hint).width(220.0));
             });
             SettingsRow::new(tr("Empfangene Dateien")).icon(Icon::Folder, Color::TEAL).show(ui, |ui| {
@@ -431,9 +431,9 @@ impl WinMacApp {
                 ui.caption(match (&self.ad.funk, there, radio.awdl) {
                     (Funk::Working(true), ..) => tr("nekodrop wird eingerichtet. Windows fragt nach Administratorrechten; das WLAN kann kurz ausfallen."),
                     (Funk::Working(false), ..) => tr("nekodrop wird entfernt. Windows fragt nach Administratorrechten."),
-                    (_, true, true) => tr("Eingeschaltet: Die Funkverbindung (awdl0) steht, WinMac benutzt sie."),
-                    (_, true, false) => tr("Eingerichtet. WinMac steuert den Funk selbst: Schalte AirDrop oben ein, dann steht unter „Verbindung“, ob Apple-Geräte diesen PC gerade sehen."),
-                    _ => tr("Apple-Geräte benutzen für AirDrop eine eigene Funkverbindung (AWDL), für die Windows keinen Treiber hat. WinMac bringt dafür das Open-Source-Programm nekodrop mit; der Schalter richtet es ein und entfernt es wieder. Ohne es findet WinMac nur Geräte im selben Netzwerk: andere PCs mit WinMac oder OpenDrop."),
+                    (_, true, true) => tr("Eingeschaltet: Die Funkverbindung (awdl0) steht, Machdock benutzt sie."),
+                    (_, true, false) => tr("Eingerichtet. Machdock steuert den Funk selbst: Schalte AirDrop oben ein, dann steht unter „Verbindung“, ob Apple-Geräte diesen PC gerade sehen."),
+                    _ => tr("Apple-Geräte benutzen für AirDrop eine eigene Funkverbindung (AWDL), für die Windows keinen Treiber hat. Machdock bringt dafür das Open-Source-Programm nekodrop mit; der Schalter richtet es ein und entfernt es wieder. Ohne es findet Machdock nur Geräte im selben Netzwerk: andere PCs mit Machdock oder OpenDrop."),
                 });
             }
         });
@@ -486,7 +486,7 @@ impl WinMacApp {
                         ui.ctx.request_repaint();
                     }
                     ui.caption(&if on && radio.awdl {
-                        tr("Die Funkverbindung zu Apple-Geräten steht. Solange sie an ist, hat dieser PC kein WLAN. Nach 10 Minuten ohne Übertragung schaltet WinMac sie wieder aus.").to_string()
+                        tr("Die Funkverbindung zu Apple-Geräten steht. Solange sie an ist, hat dieser PC kein WLAN. Nach 10 Minuten ohne Übertragung schaltet Machdock sie wieder aus.").to_string()
                     } else if on {
                         crate::tf!("Die WLAN-Karte ({}) wechselt zu AirDrop …{}", s.card, if s.detail.is_empty() { String::new() } else { format!(" {}", s.detail) })
                     } else {
@@ -619,7 +619,7 @@ impl WinMacApp {
     }
 }
 
-/// `winmac.exe --ui-shot <script>`: runs the window's pages without a window and saves pictures (tests).
+/// `machdock.exe --ui-shot <script>`: runs the window's pages without a window and saves pictures (tests).
 /// Steps, separated by `;`: `page:N`, `airdrop` (switch it on, settings untouched), `peer:Name` (a second
 /// device in this process), `peer-send:file` (that device offers a file), `wait:ms`, `click:x,y`,
 /// `scroll:dy`, `shot:file.png`, `drop:file` (queue a file for sending), `peer-accept` (the second device
@@ -629,10 +629,10 @@ pub(crate) fn shot(script: &str) -> Result<(), String> {
     use rust_glass::headless::Headless;
     let (w, h) = (1180u32, 860u32);
     let mut host = Headless::new(w, h, 1.0)?;
-    let mut app = WinMacApp::new(None);
+    let mut app = MachdockApp::new(None);
     app.settings.airdrop_on = false;
     let mut peer: Option<(AirDrop, Receiver<Event>)> = None;
-    let mut run = |host: &mut Headless, app: &mut WinMacApp, ms: u64, events: &[rust_glass::input::Event]| {
+    let mut run = |host: &mut Headless, app: &mut MachdockApp, ms: u64, events: &[rust_glass::input::Event]| {
         host.step(app, 1.0 / 60.0, events);
         let end = std::time::Instant::now() + std::time::Duration::from_millis(ms);
         while std::time::Instant::now() < end {
@@ -646,24 +646,24 @@ pub(crate) fn shot(script: &str) -> Result<(), String> {
         match cmd {
             "page" => app.page = arg.parse().map_err(|_| format!("Seite? {arg}"))?,
             "airdrop" => {
-                app.ad.name = "WinMac-Test".into();
+                app.ad.name = "Machdock-Test".into();
                 app.airdrop_start();
             }
             "peer" => {
                 let (tx, rx) = std::sync::mpsc::channel();
-                let dir = std::env::temp_dir().join(format!("winmac-peer-{}", std::process::id()));
+                let dir = std::env::temp_dir().join(format!("machdock-peer-{}", std::process::id()));
                 peer = Some((AirDrop::start(Config { name: arg.into(), dir, port: 0, network: true }, tx, || {}).map_err(|e| e.to_string())?, rx));
             }
             "peer-send" => {
                 let (p, rx) = peer.as_ref().ok_or("erst peer:")?;
                 let end = std::time::Instant::now() + std::time::Duration::from_secs(15);
                 let id = loop {
-                    let found = rx.try_iter().filter_map(|e| if let Event::Peers(v) = e { v.into_iter().find(|x| x.name == "WinMac-Test") } else { None }).last();
+                    let found = rx.try_iter().filter_map(|e| if let Event::Peers(v) = e { v.into_iter().find(|x| x.name == "Machdock-Test") } else { None }).last();
                     if let Some(x) = found {
                         break x.id;
                     }
                     if std::time::Instant::now() > end {
-                        return Err("Das zweite Gerät findet WinMac nicht.".into());
+                        return Err("Das zweite Gerät findet Machdock nicht.".into());
                     }
                     run(&mut host, &mut app, 200, &[]);
                 };
@@ -744,7 +744,7 @@ mod tests {
 
     #[test]
     fn received_text_and_links_go_to_the_clipboard() {
-        let dir = std::env::temp_dir().join(format!("winmac-clip-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("machdock-clip-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (txt, jpg) = (dir.join("Notiz.TXT"), dir.join("Foto.jpg"));
         std::fs::write(&txt, "\u{feff}Hallo vom iPhone\n").unwrap();

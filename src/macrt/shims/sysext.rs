@@ -450,7 +450,7 @@ extern "sysv64" fn dlopen(p: *const u8, _mode: i32) -> usize {
     if loaded || p.starts_with("/usr/lib/") || p.starts_with("/System/") { usize::MAX - 1 } else { 0 }
 }
 extern "sysv64" fn dlerror() -> usize {
-    c"not available in WinMac".as_ptr() as usize
+    c"not available in Machdock".as_ptr() as usize
 }
 
 // ---------------------------------------------------------------- sysctl
@@ -502,7 +502,7 @@ fn value(name: &str) -> Option<Vec<u8>> {
         "kern.osrelease" => s(&format!("{}.0.0", if a == 10 { b + 4 } else { a + 9 })),
         "kern.osproductversion" => s(&format!("{a}.{b}.{c}")),
         "kern.osversion" => s("23A344"),
-        "kern.version" => s("Darwin Kernel Version (WinMac)"),
+        "kern.version" => s("Darwin Kernel Version (Machdock)"),
         "kern.hostname" => s(&std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into())),
         "kern.boottime" => {
             // SAFETY: plain call.
@@ -985,7 +985,7 @@ callbacks! {
 fn c_path(p: *const u8) -> std::ffi::CString {
     // SAFETY: C string or null.
     let s = if p.is_null() { String::new() } else { unsafe { cstring_lossy(p) } };
-    if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+    if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
         eprintln!("[macrt] sqlite öffnet {s}");
     }
     // Apple's library takes file URLs too

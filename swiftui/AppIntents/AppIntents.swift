@@ -1,4 +1,4 @@
-// WinMac's own AppIntents: shortcuts can be declared, Windows has nothing that would run them.
+// Machdock's own AppIntents: shortcuts can be declared, Windows has nothing that would run them.
 import Foundation
 import FoundationNew
 import _Concurrency

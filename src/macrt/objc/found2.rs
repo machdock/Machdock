@@ -1655,7 +1655,7 @@ fn search_dir(d: u64) -> Option<String> {
         5 => env("APPDATA"),
         9 => home() + "/Documents",
         12 => home() + "/Desktop",
-        13 => env("LOCALAPPDATA") + "/WinMac/Caches",
+        13 => env("LOCALAPPDATA") + "/Machdock/Caches",
         14 => env("APPDATA"),
         15 => home() + "/Downloads",
         17 => home() + "/Videos",
@@ -1870,7 +1870,7 @@ extern "sysv64" fn get_name(o: Id, _s: Sel) -> Id {
 // ---------------------------------------------------------------- NSTask (not available)
 
 extern "sysv64" fn task_launch(_o: Id, _s: Sel, err: *mut Id) -> i8 {
-    out(err, make_error("NSPOSIXErrorDomain", 2, "Andere Mac-Programme können unter WinMac nicht gestartet werden."));
+    out(err, make_error("NSPOSIXErrorDomain", 2, "Andere Mac-Programme können unter Machdock nicht gestartet werden."));
     0
 }
 extern "sysv64" fn task_status(_o: Id, _s: Sel) -> i32 {

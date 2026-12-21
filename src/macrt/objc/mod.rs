@@ -183,7 +183,7 @@ pub struct ClassInfo {
     pub methods: HashMap<Sel, usize>,
     pub instance_size: usize,
     pub host: bool,
-    /// Placeholder for a framework class WinMac does not implement.
+    /// Placeholder for a framework class Machdock does not implement.
     pub missing: bool,
     pub cxx: bool,
     pub initialized: bool,
@@ -531,7 +531,7 @@ impl Rt {
         false
     }
 
-    /// Implementations outside the guest image are WinMac's own.
+    /// Implementations outside the guest image are Machdock's own.
     pub fn is_host_imp(&self, imp: usize) -> bool {
         !self.images.iter().any(|i| imp >= i.0 && imp < i.0 + i.1)
     }
@@ -745,7 +745,7 @@ fn function_symbol(name: &str) -> Option<usize> {
         "objc_copyStruct" | "objc_copyCppObjectAtomic" => crate::macrt::arm::sig::note(file!(), stringify!(o_copy_struct), o_copy_struct as *const () as usize),
         "objc_enumerationMutation" => crate::macrt::arm::sig::note(file!(), stringify!(o_enumeration_mutation), o_enumeration_mutation as *const () as usize),
         "objc_exception_throw" | "objc_exception_rethrow" | "objc_terminate" => crate::macrt::arm::sig::note(file!(), stringify!(o_exception_throw), o_exception_throw as *const () as usize),
-        "_winmac_uncaught" => crate::macrt::arm::sig::note(file!(), stringify!(o_uncaught), o_uncaught as *const () as usize),
+        "_machdock_uncaught" => crate::macrt::arm::sig::note(file!(), stringify!(o_uncaught), o_uncaught as *const () as usize),
         "objc_sync_enter" | "objc_sync_exit" => crate::macrt::arm::sig::note(file!(), stringify!(o_sync), o_sync as *const () as usize),
         "objc_setAssociatedObject" => crate::macrt::arm::sig::note(file!(), stringify!(o_set_assoc), o_set_assoc as *const () as usize),
         "objc_getAssociatedObject" => crate::macrt::arm::sig::note(file!(), stringify!(o_get_assoc), o_get_assoc as *const () as usize),
@@ -1169,7 +1169,7 @@ pub struct ImpRecv {
 
 /// Fatal runtime error: report (dialog in GUI mode) and end the program.
 pub fn fatal(msg: &str) -> ! {
-    shims::misc::report_fatal(&format!("WinMac-Runtime: {msg}"));
+    shims::misc::report_fatal(&format!("Machdock-Runtime: {msg}"));
     shims::stdio::try_flush_all();
     shims::misc::guest_exit(134)
 }
@@ -1224,7 +1224,7 @@ fn complete_swift_class(c: usize) {
 /// Method lookup used by `objc_msgSend`; never returns a null imp.
 pub fn resolve_send(recv: Id, sel: Sel, start: usize) -> ImpRecv {
     static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *TRACE.get_or_init(|| std::env::var_os("WINMAC_MACRT_TRACE").is_some_and(|v| v == "2")) {
+    if *TRACE.get_or_init(|| std::env::var_os("MACHDOCK_MACRT_TRACE").is_some_and(|v| v == "2")) {
         eprintln!("[msg] {} {}", class_name(start), sel_name(sel));
     }
     if let Some(imp) = near_get(start, sel) {
@@ -1269,7 +1269,7 @@ pub fn resolve_send(recv: Id, sel: Sel, start: usize) -> ImpRecv {
             return resolve_send(t, sel, c);
         }
     }
-    // Settings of system classes that WinMac does not know (mostly looks) are skipped.
+    // Settings of system classes that Machdock does not know (mostly looks) are skipped.
     let name = sel_name(sel);
     let setter = name.starts_with("set") && name.ends_with(':') && name[3..].starts_with(|c: char| c.is_ascii_uppercase());
     let of_system = rt(|r| {
@@ -1283,7 +1283,7 @@ pub fn resolve_send(recv: Id, sel: Sel, start: usize) -> ImpRecv {
         false
     });
     // Windowed programs go on without the missing part: a menu item that does nothing is better
-    // than no program. `WINMAC_MACRT_STRICT=1` stops instead (to find the gaps).
+    // than no program. `MACHDOCK_MACRT_STRICT=1` stops instead (to find the gaps).
     let strict = is_strict();
     let placeholder = rt(|r| {
         let mut c = start;
@@ -1322,7 +1322,7 @@ fn skip_note(what: String) {
 pub static WINDOWED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 fn is_strict() -> bool {
     static STRICT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *STRICT.get_or_init(|| std::env::var_os("WINMAC_MACRT_STRICT").is_some()) || appkit::NSAPP.get() == 0 && !WINDOWED.load(std::sync::atomic::Ordering::Relaxed)
+    *STRICT.get_or_init(|| std::env::var_os("MACHDOCK_MACRT_STRICT").is_some()) || appkit::NSAPP.get() == 0 && !WINDOWED.load(std::sync::atomic::Ordering::Relaxed)
 }
 /// True if the missing C function may be skipped. Swift and C++ code relies on its results.
 pub fn skip_function(name: &str) -> bool {
@@ -1370,13 +1370,13 @@ fn unrecognized(cls: usize, sel: Sel) -> ! {
     let sign = if meta { '+' } else { '-' };
     let call = format!("{sign}[{name} {}]", sel_name(sel));
     let msg = if let Some(m) = missing {
-        format!("{call}: Die Klasse {m} ist in WinMac noch nicht nachgebaut.")
+        format!("{call}: Die Klasse {m} ist in Machdock noch nicht nachgebaut.")
     } else {
         match host_anc {
-            Some(h) if h == name => format!("{call}: von WinMac noch nicht nachgebaut"),
-            Some(h) if h != "NSObject" => format!("{call}: von WinMac noch nicht nachgebaut (geerbt von {h})"),
+            Some(h) if h == name => format!("{call}: von Machdock noch nicht nachgebaut"),
+            Some(h) if h != "NSObject" => format!("{call}: von Machdock noch nicht nachgebaut (geerbt von {h})"),
             _ => format!(
-                "{call}: unbekannte Methode (unrecognized selector) – von WinMac noch nicht nachgebaut oder ein Fehler im Programm"
+                "{call}: unbekannte Methode (unrecognized selector) – von Machdock noch nicht nachgebaut oder ein Fehler im Programm"
             ),
         }
     };
@@ -1977,7 +1977,7 @@ pub fn conforms(cls: usize, proto: usize) -> bool {
     let name = protocol_name(proto);
     class_conforms_name(cls, &name)
 }
-/// Protocols adopted by the classes WinMac provides.
+/// Protocols adopted by the classes Machdock provides.
 fn host_conforms(cls: &str, proto: &str) -> bool {
     const VALUES: &[&str] = &[
         "NSString", "NSNumber", "NSValue", "NSData", "NSDate", "NSURL", "NSArray", "NSDictionary", "NSSet", "NSError", "NSNull", "NSUUID",
@@ -2013,7 +2013,7 @@ pub fn class_conforms_name(cls: usize, name: &str) -> bool {
     })
 }
 extern "sysv64" fn o_object_get_class(o: Id) -> usize {
-    if o != 0 && o < 0x1000 && std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+    if o != 0 && o < 0x1000 && std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
         eprintln!("[macrt] object_getClass({o:#x})");
         super::rt::stack_trace(&raw const o as usize);
     }

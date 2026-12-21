@@ -1,6 +1,6 @@
 //! Apps with a Mac UI shell around a portable core (Python / Node.js): installing the core
-//! for Windows, a German description of what runs and what doesn't, and the generic WinMac
-//! window that runs the core (`winmac.exe --core-app <dir>`).
+//! for Windows, a German description of what runs and what doesn't, and the generic Machdock
+//! window that runs the core (`machdock.exe --core-app <dir>`).
 
 use crate::model::{AppInfo, AppKind, CoreLang, Progress, RuntimeScan};
 use crate::pybrain;
@@ -29,7 +29,7 @@ pub struct CoreLaunch {
 }
 
 pub fn read_launch(dir: &Path) -> Result<CoreLaunch> {
-    let text = fs::read_to_string(dir.join(CORE_INFO)).with_context(|| crate::tf!("{} fehlt – ist das eine WinMac-Installation?", dir.join(CORE_INFO).display()))?;
+    let text = fs::read_to_string(dir.join(CORE_INFO)).with_context(|| crate::tf!("{} fehlt – ist das eine Machdock-Installation?", dir.join(CORE_INFO).display()))?;
     serde_json::from_str(&text).context(crate::i18n::tr("core.json ist beschädigt"))
 }
 
@@ -61,7 +61,7 @@ pub fn install(app: &AppInfo, staging: &Path, _final_dir: &Path, cache: &Path, p
                 .unwrap_or_else(|| (app.name.clone(), app.version.clone().unwrap_or_default()));
             let module = (entry.args.first().map(String::as_str) == Some("-m")).then(|| entry.args[1].clone());
             let probe = module.as_ref().map(|m| format!("import importlib.util, sys; sys.exit(0 if importlib.util.find_spec({:?}) else 1)", m.split('.').next().unwrap_or(m)));
-            // Apps with their own Tk/Qt/… windows start without WinMac's log window, so a
+            // Apps with their own Tk/Qt/… windows start without Machdock's log window, so a
             // broken install has to show up here and not as a silent crash later.
             let gui = core.gui.is_some();
             let probe = match (&module, core.gui.as_deref()) {
@@ -128,7 +128,7 @@ pub fn install(app: &AppInfo, staging: &Path, _final_dir: &Path, cache: &Path, p
     write_launch(staging, &launch)
 }
 
-/// Whether the app draws its own windows on Windows (no WinMac core window needed).
+/// Whether the app draws its own windows on Windows (no Machdock core window needed).
 pub fn has_own_window(app: &AppInfo) -> bool {
     matches!(app.kind, AppKind::CoreApp { lang: CoreLang::Python }) && app.runtimes.python.as_ref().is_some_and(|p| p.gui.is_some())
 }
@@ -215,7 +215,7 @@ fn copy_js_tree(src: &Path, dst: &Path) -> Result<()> {
 fn mac_only_parts(rt: &RuntimeScan, own_window: bool) -> Vec<String> {
     let mut out = Vec::new();
     if !rt.shell.is_empty() && !own_window {
-        out.push(crate::tf!("Mac-Oberfläche ({}) – ersetzt durch das WinMac-Fenster", rt.shell.join(", ")));
+        out.push(crate::tf!("Mac-Oberfläche ({}) – ersetzt durch das Machdock-Fenster", rt.shell.join(", ")));
     }
     for h in &rt.helpers {
         out.push(crate::tf!("Hilfsprogramm {} ({}, Mac-Programm)", h.rel_path.rsplit('/').next().unwrap_or(&h.rel_path), h.lang));
@@ -223,7 +223,7 @@ fn mac_only_parts(rt: &RuntimeScan, own_window: bool) -> Vec<String> {
     out
 }
 
-/// What WinMac found, what will run on Windows and what won't (German).
+/// What Machdock found, what will run on Windows and what won't (German).
 pub struct Description {
     pub found: Vec<String>,
     pub runs: Vec<String>,
@@ -304,7 +304,7 @@ pub fn describe(app: &AppInfo) -> Description {
         let gui = rt.python.as_ref().and_then(|p| p.gui.as_deref()).unwrap_or_default();
         runs.insert(0, crate::tf!("die Original-Oberfläche der App ({})", gui));
     } else if matches!(app.kind, AppKind::CoreApp { .. }) && !rt.shell.is_empty() {
-        not_runs.insert(0, crate::tf!("die Mac-Oberfläche ({}) – stattdessen zeigt WinMac ein eigenes Fenster mit Ausgabe und Bedienknöpfen", rt.shell.join(", ")));
+        not_runs.insert(0, crate::tf!("die Mac-Oberfläche ({}) – stattdessen zeigt Machdock ein eigenes Fenster mit Ausgabe und Bedienknöpfen", rt.shell.join(", ")));
     }
     Description { found, runs, not_runs }
 }

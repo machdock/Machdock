@@ -1,4 +1,4 @@
-// WinMac's own version of the symbol effects. WinMac shows symbols without moving them, so an effect only carries its name.
+// Machdock's own version of the symbol effects. Machdock shows symbols without moving them, so an effect only carries its name.
 import Swift
 
 public struct SymbolEffectConfiguration: Hashable { var name: String }

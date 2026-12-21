@@ -1,4 +1,4 @@
-// WinMac's own version of the small Swift layer over AppKit.
+// Machdock's own version of the small Swift layer over AppKit.
 @_exported import AppKit
 import FoundationNew
 import DeveloperToolsSupport

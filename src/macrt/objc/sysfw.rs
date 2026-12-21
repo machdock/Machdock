@@ -979,7 +979,7 @@ fn login_key(write: bool) -> Option<winreg::RegKey> {
     winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(r"Software\Microsoft\Windows\CurrentVersion\Run", f).ok()
 }
 fn login_name() -> String {
-    format!("WinMac.{}", foundation::info_string("CFBundleIdentifier").unwrap_or_else(foundation::process_name))
+    format!("Machdock.{}", foundation::info_string("CFBundleIdentifier").unwrap_or_else(foundation::process_name))
 }
 extern "sysv64" fn sm_status(_o: Id, _s: Sel) -> i64 {
     login_key(false).is_some_and(|k| k.get_value::<String, _>(login_name()).is_ok()) as i64
@@ -1144,7 +1144,7 @@ fn task_done(t: Id, url: &str, r: Result<Response, String>) {
         set_prop(resp, "expectedContentLength", int(r.body.len() as i64));
         set_prop(t, "response", resp);
         if dl {
-            let p = std::env::temp_dir().join(format!("winmac-{:x}-{t:x}.tmp", std::process::id()));
+            let p = std::env::temp_dir().join(format!("machdock-{:x}-{t:x}.tmp", std::process::id()));
             if std::fs::write(&p, &r.body).is_ok() {
                 file = send1(host_class("NSURL"), sel!("fileURLWithPath:"), str_ar(&found2::to_guest(&p)));
             }
@@ -1510,7 +1510,7 @@ extern "sysv64" fn ta_launch(o: Id, _s: Sel, err: *mut Id) -> i8 {
         return 1;
     }
     set_prop(o, "failed", int(1));
-    out(err, make_error("NSPOSIXErrorDomain", 2, "Andere Mac-Programme können unter WinMac nicht gestartet werden."));
+    out(err, make_error("NSPOSIXErrorDomain", 2, "Andere Mac-Programme können unter Machdock nicht gestartet werden."));
     0
 }
 extern "sysv64" fn ta_launch0(o: Id, s: Sel) {
@@ -1552,7 +1552,7 @@ extern "sysv64" fn sp_updater(o: Id, _s: Sel) -> Id {
     prop(o, "updater")
 }
 extern "sysv64" fn sp_check(_o: Id, _s: Sel) {
-    appkit::more::balloon("Keine Updates über WinMac", "Neue Versionen dieser Mac-App bitte als DMG laden und in WinMac öffnen.");
+    appkit::more::balloon("Keine Updates über Machdock", "Neue Versionen dieser Mac-App bitte als DMG laden und in Machdock öffnen.");
 }
 
 // ---------------------------------------------------------------- tables

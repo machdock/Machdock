@@ -645,7 +645,7 @@ fn record(o: Id, r: &[Range], new: &[Id]) {
     put(x, "texts", arr(&r.iter().map(|q| rich_obj(piece(o, *q))).collect::<Vec<_>>()));
     put(o, "undorec", if busy { 0 } else { x });
     tv(o, |t| t.open = !busy && r.len() == 1);
-    send3(u, sel!("registerUndoWithTarget:selector:object:"), o, sel!("_winmacUndo:"), x);
+    send3(u, sel!("registerUndoWithTarget:selector:object:"), o, sel!("_machdockUndo:"), x);
 }
 extern "sysv64" fn tv_undo_step(o: Id, _s: Sel, x: Id) {
     let Some(r) = any(x, |r: &mut Rec| r.parts.clone()) else { return };
@@ -1475,7 +1475,7 @@ pub fn extend(defs: &mut Vec<ClassDef>) {
         "shouldChangeTextInRange:replacementString:" => tv_should1, "shouldChangeTextInRanges:replacementStrings:" => tv_should, "didChangeText" => tv_did,
         "replaceCharactersInRange:withString:" => tv_replace, "insertText:" => tv_insert, "insertText:replacementRange:" => tv_insert_at,
         "rangeForUserTextChange" => tv_change_range, "rangesForUserTextChange" => tv_change_ranges, "rangeForUserCompletion" => tv_user_range, "selectionRangeForProposedRange:granularity:" => tv_word_range,
-        "undoManager" => tv_undo_manager, "_winmacUndo:" => tv_undo_step, "undo:" => tv_undo, "redo:" => tv_redo, "breakUndoCoalescing" => tv_break_undo, "allowsUndo" => tv_allows_undo, "setAllowsUndo:" => tv_allow_undo,
+        "undoManager" => tv_undo_manager, "_machdockUndo:" => tv_undo_step, "undo:" => tv_undo, "redo:" => tv_redo, "breakUndoCoalescing" => tv_break_undo, "allowsUndo" => tv_allows_undo, "setAllowsUndo:" => tv_allow_undo,
         "keyDown:" => tv_key_down, "interpretKeyEvents:" => tv_interpret, "doCommandBySelector:" => tv_do, "mouseDown:" => tv_mouse_down, "mouseDragged:" => tv_mouse_drag, "mouseUp:" => tv_mouse_up,
         "characterIndexForInsertionAtPoint:" => tv_index_point, "characterIndexForPoint:" => tv_index_point,
         "markedRange" => tv_marked, "hasMarkedText" => tv_has_marked, "setMarkedText:selectedRange:replacementRange:" => tv_set_marked, "unmarkText" => tv_unmark, "validAttributesForMarkedText" => empty_array,

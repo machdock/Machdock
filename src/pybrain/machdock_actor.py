@@ -1,7 +1,7 @@
-"""WinMac helper (not part of the Mac app): runs the brain's command lines as real
+"""Machdock helper (not part of the Mac app): runs the brain's command lines as real
 mouse/keyboard input with the app's own Windows backend (freefall.act.windows).
 
-WinMac's window is the app client: it receives `computer.commands` from the brain over
+Machdock's window is the app client: it receives `computer.commands` from the brain over
 the v1 session, and passes each line here. One JSON object per line on stdin:
   {"id": 1, "line": "click 10 20", "frame": [w, h], "screen": [x, y, w, h]}
   {"id": 2, "release": true}            # let go of every held key/button

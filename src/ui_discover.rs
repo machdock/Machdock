@@ -20,10 +20,10 @@ fn kind(e: &Entry) -> (&'static str, Color, &'static str, Icon) {
     }
 }
 
-impl WinMacApp {
+impl MachdockApp {
     pub(super) fn page_discover(&mut self, ui: &mut Ui) {
         ui.heading(tr("Entdecken"));
-        ui.secondary(tr("Bekannte und nützliche Apps zum direkten Installieren. „Mac-App“ lädt die Mac-Fassung und öffnet sie in WinMac; sie läuft dann in der WinMac-Runtime. Bei Programmen, deren Mac-Fassung unter Windows nicht läuft, installiert WinMac die Windows-Fassung desselben Programms."));
+        ui.secondary(tr("Bekannte und nützliche Apps zum direkten Installieren. „Mac-App“ lädt die Mac-Fassung und öffnet sie in Machdock; sie läuft dann in der Machdock-Runtime. Bei Programmen, deren Mac-Fassung unter Windows nicht läuft, installiert Machdock die Windows-Fassung desselben Programms."));
         ui.space(6.0);
         ui.add(TextEdit::new(&mut self.disc.query).hint(tr("Alle Kategorien durchsuchen")).width(320.0));
         ui.space(4.0);

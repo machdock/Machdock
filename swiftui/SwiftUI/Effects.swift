@@ -709,7 +709,7 @@ extension View {
     @_disfavoredOverload public func onGeometryChange<T: Equatable>(for type: T.Type, of transform: @escaping (GeometryProxy) -> T, action: @escaping (T) -> Void) -> some View { modifier(_GeometryActionModifier(value: transform, action: action)) }
 }
 
-// MARK: animation (WinMac goes to the final state at once)
+// MARK: animation (Machdock goes to the final state at once)
 
 @usableFromInline class AnimationBoxBase: @unchecked Sendable { let seconds: Double; init(_ s: Double) { seconds = s } }
 @frozen public struct Animation: Equatable, Hashable, Sendable {

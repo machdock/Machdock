@@ -1,5 +1,5 @@
 // Entry points newer Swift compilers call (Swift 6): the same functions with an extra "isolation" argument.
-// WinMac runs them on the older concurrency library; the argument only names the actor the caller is on.
+// Machdock runs them on the older concurrency library; the argument only names the actor the caller is on.
 import Swift
 import _Concurrency
 

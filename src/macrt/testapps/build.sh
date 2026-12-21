@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the WinMac Objective-C test apps with `zig cc` (no Apple SDK needed).
+# Build the Machdock Objective-C test apps with `zig cc` (no Apple SDK needed).
 # Usage: ./build.sh <path-to-zig> <output-dir>
 set -euo pipefail
 ZIG=${1:?Pfad zu zig fehlt}
@@ -32,6 +32,6 @@ make_app() { # name exe-source arc-flag bundle-id
 </plist>
 PLIST
 }
-make_app "Hallo Fenster" b_hallo.m -fobjc-arc de.winmac.test.hallo
-make_app "Rechner" c_rechner.m -fno-objc-arc de.winmac.test.rechner
+make_app "Hallo Fenster" b_hallo.m -fobjc-arc de.machdock.test.hallo
+make_app "Rechner" c_rechner.m -fno-objc-arc de.machdock.test.rechner
 echo "Fertig: $OUT"

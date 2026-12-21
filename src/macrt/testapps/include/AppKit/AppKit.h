@@ -1,4 +1,4 @@
-/* Minimal AppKit declarations for WinMac test apps (subset implemented by WinMac). */
+/* Minimal AppKit declarations for Machdock test apps (subset implemented by Machdock). */
 #pragma once
 #import <Foundation/Foundation.h>
 

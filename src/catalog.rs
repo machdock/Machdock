@@ -1,6 +1,6 @@
 //! App suggestions for the "Entdecken" page.
 //!
-//! Three kinds of entries: Mac apps that were tried with the WinMac-Runtime (a pinned release with size
+//! Three kinds of entries: Mac apps that were tried with the Machdock-Runtime (a pinned release with size
 //! and SHA-256, downloaded and opened like a DMG the user dropped), the Windows edition of a well-known
 //! app (installed by winget from its community source or from the Microsoft Store), and web sites for
 //! the few services that have no program at all.
@@ -43,7 +43,7 @@ const fn m(name: &'static str, url: &'static str, size: u64, sha: &'static str, 
 const MACCY: Entry = m("Maccy", "https://github.com/p0deje/Maccy/releases/download/2.8.0/Maccy.app.zip", 5288775, "e684e1ce0c60d7cffd3a2b182dc37bd7e88c29967a64a431a2c71be65b1d27e0", "Verlauf der Zwischenablage mit Suche");
 const CLIPY: Entry = m("Clipy", "https://github.com/Clipy/Clipy/releases/download/1.4.2/Clipy_1.4.2.dmg", 14790546, "1eaa6076c11d31e3427f775c12b7afdbdd14dedf96828390cf365376adc225a2", "Zwischenablage mit Textbausteinen");
 const FLYCUT: Entry = m("Flycut", "https://github.com/TermiT/Flycut/releases/download/1.9.6/Flycut.1.9.6.zip", 1270236, "bc1a73b9cb4b4d316fa11572f43383f0f02fc7e6ba88bbed046cc1b074336862", "Schlanke Zwischenablage für Entwickler");
-const REMINDERS: Entry = m("Reminders MenuBar", "https://github.com/DamascenoRafael/reminders-menubar/releases/download/v2.2.0/reminders-menubar.zip", 3428184, "2187c4bac005359fcca53f599ce45bb6ef20b62196ada4cf5fdf62aee203c907", "Erinnerungen im Infobereich (eigene Liste von WinMac)");
+const REMINDERS: Entry = m("Reminders MenuBar", "https://github.com/DamascenoRafael/reminders-menubar/releases/download/v2.2.0/reminders-menubar.zip", 3428184, "2187c4bac005359fcca53f599ce45bb6ef20b62196ada4cf5fdf62aee203c907", "Erinnerungen im Infobereich (eigene Liste von Machdock)");
 const COT: Entry = m("CotEditor", "https://github.com/coteditor/CotEditor/releases/download/7.2.1/CotEditor_7.2.1.dmg", 27994624, "6665e670faaba5c246ce603240f65d50537b45b184154bd9c640bdedf13829ae", "Texteditor mit Syntaxfarben");
 const PIKA: Entry = m("Pika", "https://github.com/superhighfives/pika/releases/download/2.1.1/Pika-2.1.1.dmg", 8730721, "5f43ae9e2c80ad75d1247f50b68c443cb647df791642c457d3f448ce424699ed", "Farbwähler mit Kontrastprüfung");
 const TRANSMISSION: Entry = m("Transmission", "https://github.com/transmission/transmission/releases/download/4.1.5/Transmission-4.1.5.dmg", 11516315, "84c012b4660c33a1b511f7e8cfce45192e7131f399ff4744de348ad922e50782", "BitTorrent-Programm");

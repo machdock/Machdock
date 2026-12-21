@@ -1,4 +1,4 @@
-// Minimal declarations WinMac needs to build its own SwiftUI (no Apple header is used).
+// Minimal declarations Machdock needs to build its own SwiftUI (no Apple header is used).
 #pragma once
 typedef struct objc_class *Class;
 typedef struct objc_selector *SEL;

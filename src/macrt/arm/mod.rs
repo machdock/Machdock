@@ -245,7 +245,7 @@ extern "win64" fn enter(f: *mut Frame) {
         sp => sp,
     };
     if top == 0 {
-        super::shims::misc::report_fatal("WinMac-Runtime: kein Speicher für den Stapel des ARM-Programms.");
+        super::shims::misc::report_fatal("Machdock-Runtime: kein Speicher für den Stapel des ARM-Programms.");
         super::shims::misc::guest_exit(134);
     }
     let mut cpu = Cpu::new();
@@ -320,7 +320,7 @@ pub fn call(pc: usize, args: &[u64]) -> u64 {
 fn run(cpu: &mut Cpu) {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        if std::env::var_os("WINMAC_SIG_UNSEEN").is_some() {
+        if std::env::var_os("MACHDOCK_SIG_UNSEEN").is_some() {
             sig::unseen().iter().for_each(|n| eprintln!("[sig] {n}"));
         }
     });
@@ -354,7 +354,7 @@ pub fn stepping() -> Option<String> {
     }
     // SAFETY: set by `run` for as long as it steps; the fault interrupted exactly that.
     let cpu = unsafe { &*cpu };
-    if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+    if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
         dump(cpu);
     }
     Some(super::images::describe_addr(cpu.pc as usize).map_or(format!("0x{:x}", cpu.pc), |(file, sym, off)| format!("{file}: {sym}+0x{off:x}")))
@@ -369,8 +369,8 @@ fn fault(cpu: &Cpu, f: Fault) -> ! {
         Fault::Brk(n) => (format!("Haltepunkt/Abbruch (brk {n})"), 133),
         Fault::Svc(n) => (format!("Direkter Systemaufruf (svc {n:#x}, x16={}) wird nicht unterstützt", cpu.x[16] as i64), 132),
     };
-    misc::report_fatal(&format!("WinMac-Runtime: {what}, im macOS-Programm bei {place} – Programm beendet."));
-    if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+    misc::report_fatal(&format!("Machdock-Runtime: {what}, im macOS-Programm bei {place} – Programm beendet."));
+    if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
         dump(cpu);
     }
     super::shims::stdio::try_flush_all();
@@ -578,11 +578,11 @@ fn gp6(cpu: &Cpu) -> [u64; 6] {
 }
 
 /// The interpreter reached an address that is not arm64 code: a function of the runtime.
-/// With `WINMAC_ARM_CALLS`: the names of the functions of the runtime, to list the calls a program makes.
+/// With `MACHDOCK_ARM_CALLS`: the names of the functions of the runtime, to list the calls a program makes.
 static CALLS: std::sync::OnceLock<Mutex<HashMap<usize, String>>> = std::sync::OnceLock::new();
 fn calls() -> Option<&'static Mutex<HashMap<usize, String>>> {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    ON.get_or_init(|| std::env::var_os("WINMAC_ARM_CALLS").is_some()).then(|| CALLS.get_or_init(Default::default))
+    ON.get_or_init(|| std::env::var_os("MACHDOCK_ARM_CALLS").is_some()).then(|| CALLS.get_or_init(Default::default))
 }
 pub fn calls_name(addr: usize, name: &str) {
     if let Some(c) = calls() {
@@ -615,8 +615,8 @@ fn leave_now(cpu: &mut Cpu) {
     }
     if target < 0x10000 {
         let place = super::images::describe_addr(ret as usize).map_or(format!("0x{ret:x}"), |(file, sym, off)| format!("{file}: {sym}+0x{off:x}"));
-        super::shims::misc::report_fatal(&format!("WinMac-Runtime: Sprung an die ungültige Adresse 0x{target:x}, aufgerufen im macOS-Programm bei {place} – Programm beendet."));
-        if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+        super::shims::misc::report_fatal(&format!("Machdock-Runtime: Sprung an die ungültige Adresse 0x{target:x}, aufgerufen im macOS-Programm bei {place} – Programm beendet."));
+        if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
             dump(cpu);
         }
         super::shims::stdio::try_flush_all();

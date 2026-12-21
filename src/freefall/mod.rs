@@ -30,7 +30,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-/// Runs the installed Freefall app from `install_dir` (`winmac.exe --brain-app <dir>`).
+/// Runs the installed Freefall app from `install_dir` (`machdock.exe --brain-app <dir>`).
 /// A second launch shows the running instance instead (like reopening a Mac app).
 pub fn run(install_dir: PathBuf) -> Result<(), String> {
     let info = crate::pybrain::read_info(&install_dir).map_err(|e| format!("{e:#}"))?;
@@ -63,7 +63,7 @@ fn single_instance(dir: &std::path::Path) -> bool {
     use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
     use windows_sys::Win32::System::Threading::CreateMutexW;
     let key: u64 = dir.to_string_lossy().to_lowercase().bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
-    let name: Vec<u16> = format!("Local\\WinMacFreefall-{key:016x}").encode_utf16().chain(Some(0)).collect();
+    let name: Vec<u16> = format!("Local\\MachdockFreefall-{key:016x}").encode_utf16().chain(Some(0)).collect();
     // SAFETY: the handle is intentionally leaked so the mutex lives until exit.
     unsafe {
         let h = CreateMutexW(std::ptr::null(), 0, name.as_ptr());

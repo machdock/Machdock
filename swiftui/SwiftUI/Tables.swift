@@ -552,7 +552,7 @@ extension View {
     public func fileExporter<T: Transferable>(isPresented: Binding<Bool>, item: T?, contentTypes: [UTType] = [], defaultFilename: String? = nil, onCompletion: @escaping (Result<URL, Error>) -> Void, onCancellation: @escaping () -> Void = {}) -> some View {
         modifier(LocalModifier(wrapper: { n, c in
             savePanel(c, isPresented, defaultFilename, contentTypes, onCancellation) { u in
-                guard let i = item, let e = _winmacExports(T.self).first(where: { e in contentTypes.isEmpty || contentTypes.contains { e.type.conforms(to: $0) } }) else { return }
+                guard let i = item, let e = _machdockExports(T.self).first(where: { e in contentTypes.isEmpty || contentTypes.contains { e.type.conforms(to: $0) } }) else { return }
                 Task { @MainActor in
                     do {
                         let (data, file) = try await e.run(i)
@@ -620,7 +620,7 @@ public struct ShareLink<Data, PreviewImage, PreviewIcon, Label>: View, Primitive
         // links open in the browser, everything else is put on the clipboard
         return build(Button(action: {
             for x in d {
-                if let u = x as? URL { _ = NSWorkspace.wmShared().open(u as NSURL) } else if let e = _winmacExports(Data.Element.self).first { Task { @MainActor in if let d = try? await e.run(x).0 { wm_copy(String(decoding: (0..<d.count).map { d[d.startIndex + $0] }, as: UTF8.self)) } } }
+                if let u = x as? URL { _ = NSWorkspace.wmShared().open(u as NSURL) } else if let e = _machdockExports(Data.Element.self).first { Task { @MainActor in if let d = try? await e.run(x).0 { wm_copy(String(decoding: (0..<d.count).map { d[d.startIndex + $0] }, as: UTF8.self)) } } }
             }
         }) { label }, c)
     }

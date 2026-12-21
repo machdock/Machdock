@@ -4,5 +4,5 @@ targets: [ x86_64-macos, arm64-macos ]
 install-name: '/usr/lib/swift/libswiftObjectiveC.dylib'
 exports:
   - targets: [ x86_64-macos, arm64-macos ]
-    symbols: [ _winmac_ObjectiveC ]
+    symbols: [ _machdock_ObjectiveC ]
 ...

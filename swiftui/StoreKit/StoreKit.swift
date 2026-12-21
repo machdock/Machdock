@@ -1,4 +1,4 @@
-// WinMac's own StoreKit: there is no App Store on Windows, so no product is found and nothing can be bought.
+// Machdock's own StoreKit: there is no App Store on Windows, so no product is found and nothing can be bought.
 import Foundation
 import FoundationNew
 import _Concurrency

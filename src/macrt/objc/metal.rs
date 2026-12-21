@@ -17,7 +17,7 @@ extern "sysv64" fn devices() -> Id {
     a
 }
 extern "sysv64" fn dev_name(_o: Id, _s: Sel) -> Id {
-    foundation::str_ar("WinMac")
+    foundation::str_ar("Machdock")
 }
 /// `new…` methods hand over an owned object.
 extern "sysv64" fn fresh(_o: Id, _s: Sel) -> Id {

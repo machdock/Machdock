@@ -1,6 +1,6 @@
 [package]
-name = "winmac"
-version = "2.1.0"
+name = "machdock"
+version = "2.2.0"
 edition = "2024"
 description = "Öffnet macOS-DMGs unter Windows, analysiert .app-Bundles und installiert lauffähige Apps."
 license = "MIT"

@@ -48,7 +48,7 @@ pub fn index_of(code: &str) -> usize {
     LANGS.iter().position(|(c, _, _)| *c == short).unwrap_or(0)
 }
 
-/// The language Windows shows its own interface in, as an index; English when WinMac does not have it.
+/// The language Windows shows its own interface in, as an index; English when Machdock does not have it.
 pub fn system() -> usize {
     let mut buf = [0u16; 85];
     // SAFETY: the buffer is as long as the documented maximum.

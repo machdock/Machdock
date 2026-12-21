@@ -1,4 +1,4 @@
-// Publishers with one upstream, and the simple sources. Part of WinMac's own Combine.
+// Publishers with one upstream, and the simple sources. Part of Machdock's own Combine.
 
 public enum Publishers {}
 

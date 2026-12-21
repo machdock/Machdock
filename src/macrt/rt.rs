@@ -128,7 +128,7 @@ unsafe extern "system" fn veh(info: *mut EXCEPTION_POINTERS) -> i32 {
         _ => return CONTINUE_SEARCH,
     };
     let rip = ctx.Rip as usize;
-    if std::env::var_os("WINMAC_MACRT_BT").is_some() {
+    if std::env::var_os("MACHDOCK_MACRT_BT").is_some() {
         eprintln!("{}", std::backtrace::Backtrace::force_capture());
     }
     let place = if let Some((file, sym, off)) = images::describe_addr(rip) {
@@ -137,7 +137,7 @@ unsafe extern "system" fn veh(info: *mut EXCEPTION_POINTERS) -> i32 {
         format!("im macOS-Programm bei {at}")
     } else {
         format!(
-            "außerhalb des Programms bei 0x{rip:x} (vermutlich in einer WinMac-Laufzeitfunktion, z. B. durch einen ungültigen Zeiger)"
+            "außerhalb des Programms bei 0x{rip:x} (vermutlich in einer Machdock-Laufzeitfunktion, z. B. durch einen ungültigen Zeiger)"
         )
     };
     let detail = if code == 0xC000_0005 && rec.NumberParameters >= 2 {
@@ -151,16 +151,16 @@ unsafe extern "system" fn veh(info: *mut EXCEPTION_POINTERS) -> i32 {
     } else {
         String::new()
     };
-    misc::report_fatal(&format!("WinMac-Runtime: {what} {place}{detail} – Programm beendet."));
-    if std::env::var_os("WINMAC_MACRT_TRACE").is_some() {
+    misc::report_fatal(&format!("Machdock-Runtime: {what} {place}{detail} – Programm beendet."));
+    if std::env::var_os("MACHDOCK_MACRT_TRACE").is_some() {
         // SAFETY: handle of our own program file.
         let own = unsafe { windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null()) } as usize;
-        eprintln!("[macrt] stelle {} winmac+0x{:x}", offset(rip), rip.wrapping_sub(own));
+        eprintln!("[macrt] stelle {} machdock+0x{:x}", offset(rip), rip.wrapping_sub(own));
         eprintln!("[macrt] rax={:x} rbx={:x} rcx={:x} rdx={:x} rsi={:x} rdi={:x}", ctx.Rax, ctx.Rbx, ctx.Rcx, ctx.Rdx, ctx.Rsi, ctx.Rdi);
         for (n, v) in [("rax", ctx.Rax), ("rbx", ctx.Rbx), ("rdi", ctx.Rdi), ("rsi", ctx.Rsi), ("r12", ctx.R12), ("r13", ctx.R13), ("r14", ctx.R14), ("r15", ctx.R15)] {
             describe_word(n, v as usize);
         }
-        if let Some(at) = std::env::var("WINMAC_MACRT_FRAME").ok() {
+        if let Some(at) = std::env::var("MACHDOCK_MACRT_FRAME").ok() {
             locals_of(ctx.Rbp as usize, ctx.Rsp as usize, &at);
         }
         stack_trace(ctx.Rsp as usize);
@@ -189,7 +189,7 @@ fn describe_word(name: &str, v: usize) {
     }
 }
 
-/// Debugging aid (WINMAC_MACRT_FRAME=offset): what the locals of the function at that return address point to.
+/// Debugging aid (MACHDOCK_MACRT_FRAME=offset): what the locals of the function at that return address point to.
 fn locals_of(mut bp: usize, sp: usize, want: &str) {
     let (mut lo, mut hi) = (0usize, 0usize);
     // SAFETY: reports the bounds of the calling thread's stack.
@@ -212,7 +212,7 @@ fn locals_of(mut bp: usize, sp: usize, want: &str) {
     }
 }
 
-/// Debugging aid (WINMAC_MACRT_TRACE): return addresses into guest images on the stack.
+/// Debugging aid (MACHDOCK_MACRT_TRACE): return addresses into guest images on the stack.
 pub fn stack_trace(rsp: usize) {
     let mut shown = 0;
     let (mut lo, mut hi) = (0usize, 0usize);
@@ -221,8 +221,8 @@ pub fn stack_trace(rsp: usize) {
     if !(lo..hi).contains(&rsp) {
         return;
     }
-    // WINMAC_MACRT_STACK: number of entries to print, for long recursions
-    let most: usize = std::env::var("WINMAC_MACRT_STACK").ok().and_then(|v| v.parse().ok()).unwrap_or(80);
+    // MACHDOCK_MACRT_STACK: number of entries to print, for long recursions
+    let most: usize = std::env::var("MACHDOCK_MACRT_STACK").ok().and_then(|v| v.parse().ok()).unwrap_or(80);
     eprintln!("[macrt] Stapel: {} KB belegt", (hi - rsp) / 1024);
     for i in 0..((hi - rsp) / 8).min(most * 19) {
         // SAFETY: between the live stack pointer and the top of this thread's stack.

@@ -3,7 +3,7 @@
 //! Java, .NET, cross-platform UI frameworks and Mach-O helper programs.
 //!
 //! The scan only reads the bundle; it never runs anything. Its result decides whether a
-//! "native" Mac app (Swift/AppKit shell, often arm64-only) has a portable core that WinMac
+//! "native" Mac app (Swift/AppKit shell, often arm64-only) has a portable core that Machdock
 //! can run on Windows (`AppKind::CoreApp`).
 
 use super::{child_ci, dict_str, file_name_lower, has_ext};
@@ -1067,7 +1067,7 @@ mod tests {
     struct Tree(PathBuf);
     impl Tree {
         fn new(tag: &str) -> Tree {
-            let d = std::env::temp_dir().join(format!("winmac-rt-{tag}-{}", std::process::id()));
+            let d = std::env::temp_dir().join(format!("machdock-rt-{tag}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&d);
             fs::create_dir_all(&d).unwrap();
             Tree(d)

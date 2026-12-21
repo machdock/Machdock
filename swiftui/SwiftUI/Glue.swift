@@ -1,4 +1,4 @@
-// The Objective-C interfaces WinMac compiles against speak NSString; the rest of this module speaks String.
+// The Objective-C interfaces Machdock compiles against speak NSString; the rest of this module speaks String.
 import Foundation
 import ObjectiveC
 

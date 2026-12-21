@@ -685,7 +685,7 @@ pub extern "sysv64" fn s_enosys() -> i32 {
     -1
 }
 pub extern "sysv64" fn s_unwind_resume() -> ! {
-    crate::macrt::objc::fatal("Das Programm hat eine C++-Ausnahme ausgelöst; das unterstützt WinMac noch nicht.")
+    crate::macrt::objc::fatal("Das Programm hat eine C++-Ausnahme ausgelöst; das unterstützt Machdock noch nicht.")
 }
 
 // ---------------------------------------------------------------- table

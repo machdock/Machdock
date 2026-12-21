@@ -1,4 +1,4 @@
-//! Debug builds only: `WINMAC_PROFILE=1` looks at the program's main thread every 5 ms and
+//! Debug builds only: `MACHDOCK_PROFILE=1` looks at the program's main thread every 5 ms and
 //! prints where it spends its time.
 
 use std::collections::HashMap;
@@ -10,8 +10,8 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenThread, Resum
 struct Ctx(CONTEXT);
 
 pub fn start(tid: u32) {
-    let Ok(secs) = std::env::var("WINMAC_PROFILE").map(|s| s.parse::<u64>().unwrap_or(20)) else { return };
-    let skip = std::env::var("WINMAC_PROFILE_SKIP").ok().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+    let Ok(secs) = std::env::var("MACHDOCK_PROFILE").map(|s| s.parse::<u64>().unwrap_or(20)) else { return };
+    let skip = std::env::var("MACHDOCK_PROFILE_SKIP").ok().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
     std::thread::spawn(move || {
         // SAFETY: the thread is only stopped while its registers and stack are copied; nothing
         // is allocated in between, so locks it holds do not matter.
@@ -42,7 +42,7 @@ pub fn start(tid: u32) {
             let mut sums: HashMap<String, usize> = HashMap::new();
             for s in &raw {
                 let name = |a: usize| {
-                    super::images::describe_addr(a).map(|(f, s, o)| format!("{f}:{s}+{o:x}")).or((a > exe && a < exe + 0x800_0000).then(|| format!("winmac+0x{:x}", a - exe)))
+                    super::images::describe_addr(a).map(|(f, s, o)| format!("{f}:{s}+{o:x}")).or((a > exe && a < exe + 0x800_0000).then(|| format!("machdock+0x{:x}", a - exe)))
                 };
                 *tops.entry(name(s[0]).unwrap_or("system".into())).or_default() += 1;
                 let mut seen = std::collections::HashSet::new();

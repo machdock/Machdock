@@ -73,7 +73,7 @@ import Swift
     }
     public func merging(_ other: AttributeContainer, mergePolicy: AttributedString.AttributeMergePolicy = .keepNew) -> AttributeContainer { var c = self; c.merge(other, mergePolicy: mergePolicy); return c }
     public var description: String { "\(all)" }
-    /// For WinMac's own user interface layer: every attribute by name.
+    /// For Machdock's own user interface layer: every attribute by name.
     public var _wmAll: [String: AnyHashable] { all }
 }
 

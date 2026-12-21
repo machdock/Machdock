@@ -55,7 +55,7 @@ extension CGFloat: _FormatSpecifiable { public var _arg: Double { native }; publ
         public mutating func appendInterpolation<F: FormatStyle>(_ input: F.FormatInput, format: F) where F.FormatInput: Equatable, F.FormatOutput == String { add("%@", FormatArgument(format.format(input))) }
         public mutating func appendInterpolation<Subject: NSObject>(_ subject: Subject, formatter: Formatter? = nil) { add("%@", FormatArgument(formatter?.shown(subject) ?? "")) }
         public mutating func appendInterpolation(_ resource: LocalizedStringResource) { add("%@", FormatArgument(String(localized: resource))) }
-        /// For apps built against WinMac's first SwiftUI.
+        /// For apps built against Machdock's first SwiftUI.
         @_disfavoredOverload mutating func appendInterpolation<T>(_ value: T) where T: CustomStringConvertible { add("%@", FormatArgument(value.description)) }
     }
     /// The translated text cut at its arguments.

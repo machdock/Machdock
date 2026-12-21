@@ -1,4 +1,4 @@
-// WinMac's own version of the types Xcode generates for pictures and colours of an app.
+// Machdock's own version of the types Xcode generates for pictures and colours of an app.
 import Foundation
 
 public struct ImageResource: Hashable {

@@ -17,7 +17,7 @@ fn dict(e: &[(&str, Id)]) -> Id {
 
 fn tracing() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("WINMAC_MACRT_TRACE").is_some())
+    *T.get_or_init(|| std::env::var_os("MACHDOCK_MACRT_TRACE").is_some())
 }
 extern "sysv64" fn log_impl(_dso: usize, _log: usize, ty: u32, fmt: *const u8, _buf: usize, _n: u32) {
     if tracing() {
