@@ -4,5 +4,5 @@ targets: [ x86_64-macos, arm64-macos ]
 install-name: '/usr/lib/swift/libswiftCoreGraphics.dylib'
 exports:
   - targets: [ x86_64-macos, arm64-macos ]
-    symbols: [ _machdock_CoreGraphics ]
+    symbols: [ _winmac_CoreGraphics ]
 ...

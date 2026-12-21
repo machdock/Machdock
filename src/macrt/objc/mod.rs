@@ -745,7 +745,8 @@ fn function_symbol(name: &str) -> Option<usize> {
         "objc_copyStruct" | "objc_copyCppObjectAtomic" => crate::macrt::arm::sig::note(file!(), stringify!(o_copy_struct), o_copy_struct as *const () as usize),
         "objc_enumerationMutation" => crate::macrt::arm::sig::note(file!(), stringify!(o_enumeration_mutation), o_enumeration_mutation as *const () as usize),
         "objc_exception_throw" | "objc_exception_rethrow" | "objc_terminate" => crate::macrt::arm::sig::note(file!(), stringify!(o_exception_throw), o_exception_throw as *const () as usize),
-        "_machdock_uncaught" => crate::macrt::arm::sig::note(file!(), stringify!(o_uncaught), o_uncaught as *const () as usize),
+        // the name the bundled libc++ was built with
+        "_winmac_uncaught" => crate::macrt::arm::sig::note(file!(), stringify!(o_uncaught), o_uncaught as *const () as usize),
         "objc_sync_enter" | "objc_sync_exit" => crate::macrt::arm::sig::note(file!(), stringify!(o_sync), o_sync as *const () as usize),
         "objc_setAssociatedObject" => crate::macrt::arm::sig::note(file!(), stringify!(o_set_assoc), o_set_assoc as *const () as usize),
         "objc_getAssociatedObject" => crate::macrt::arm::sig::note(file!(), stringify!(o_get_assoc), o_get_assoc as *const () as usize),

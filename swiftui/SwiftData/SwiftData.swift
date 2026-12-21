@@ -216,7 +216,7 @@ final class Store {
     var rows: [Row] = [], byID: [String: Row] = [:], dirty = false, waiting = false
     let url: URL?
     weak var main: ModelContext?
-    static let mark = Array("MachdockSwiftData1".utf8)
+    static let mark = Array("WinMacSwiftData1".utf8)
     init(_ u: URL?) { url = u; load() }
     func adopt(_ r: Row) {
         if r.store === self { return }

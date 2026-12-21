@@ -555,7 +555,7 @@ final class Host {
         view = UnsafeMutableRawPointer(bitPattern: 1)!
         view = wm_canvas(me, hostEvent)
     }
-    deinit { for r in states.values { (r as? Removable)?.removed() }; wm_forget(view); for p in watched.values { p._machdockForget(key) } }
+    deinit { for r in states.values { (r as? Removable)?.removed() }; wm_forget(view); for p in watched.values { p._winmacForget(key) } }
     var me: UnsafeRawPointer { UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque()) }
     var key: Int { Int(bitPattern: me) }
 
@@ -585,7 +585,7 @@ final class Host {
     func watch(_ p: ObservableObjectPublisher) {
         if watched[ObjectIdentifier(p)] != nil { return }
         watched[ObjectIdentifier(p)] = p
-        p._machdockListen(key) { [weak self] in self?.invalidate() }
+        p._winmacListen(key) { [weak self] in self?.invalidate() }
     }
     /// Show the views again in the next turn of the run loop.
     func invalidate() {

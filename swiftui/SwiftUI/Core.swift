@@ -37,7 +37,7 @@ extension Never: View {
     public var body: Never { fatalError() }
 }
 /// Views shown by Machdock itself have no body.
-public protocol _MachdockLeaf {}
+public protocol _WinMacLeaf {}
 extension View where Body == Never {
     public var body: Never { fatalError("body of a built-in view") }
 }
@@ -332,7 +332,7 @@ extension ObservableObject {
     public static var environmentStore: WritableKeyPath<EnvironmentValues, Self?> { \EnvironmentValues[object: TypeKey<Self>()] }
 }
 func watch<O: ObservableObject>(_ o: O, _ h: Host) {
-    let p = (o.objectWillChange as? ObservableObjectPublisher) ?? _machdockPublisher(of: o)
+    let p = (o.objectWillChange as? ObservableObjectPublisher) ?? _winmacPublisher(of: o)
     h.watch(p)
 }
 

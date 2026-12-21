@@ -21,17 +21,17 @@ extension TransferRepresentation where Body == Never { public var body: Never { 
 extension Never: Transferable { public static var transferRepresentation: Never { fatalError() } }
 
 /// What an item can be written as: its type and a way to get the bytes or a file.
-public struct _MachdockExport {
+public struct _WinMacExport {
     public var type: UTType, name: String? = nil
     public var run: (Any) async throws -> (Data?, URL?)
 }
-protocol Exports { func exports() -> [_MachdockExport] }
-func exports<R: TransferRepresentation>(of r: R) -> [_MachdockExport] {
+protocol Exports { func exports() -> [_WinMacExport] }
+func exports<R: TransferRepresentation>(of r: R) -> [_WinMacExport] {
     if let e = r as? Exports { return e.exports() }
     if R.Body.self == Never.self { return [] }
     return exports(of: r.body)
 }
-public func _machdockExports<T: Transferable>(_ t: T.Type) -> [_MachdockExport] { T.self == Never.self ? [] : exports(of: T.transferRepresentation) }
+public func _winmacExports<T: Transferable>(_ t: T.Type) -> [_WinMacExport] { T.self == Never.self ? [] : exports(of: T.transferRepresentation) }
 
 public struct SentTransferredFile: Sendable {
     public let file: URL, allowAccessingOriginalFile: Bool
@@ -47,7 +47,7 @@ public struct FileRepresentation<Item: Transferable>: TransferRepresentation, @u
     public init(importedContentType: UTType, shouldAttemptToOpenInPlace: Bool = false, importing: @escaping @Sendable (ReceivedTransferredFile) async throws -> Item) { type = importedContentType; exporting = nil; self.importing = importing }
 }
 extension FileRepresentation: Exports {
-    func exports() -> [_MachdockExport] { exporting.map { e in [_MachdockExport(type: type, run: { (nil, try await e($0 as! Item).file) })] } ?? [] }
+    func exports() -> [_WinMacExport] { exporting.map { e in [_WinMacExport(type: type, run: { (nil, try await e($0 as! Item).file) })] } ?? [] }
 }
 public struct DataRepresentation<Item: Transferable>: TransferRepresentation, @unchecked Sendable {
     public typealias Body = Never
@@ -57,7 +57,7 @@ public struct DataRepresentation<Item: Transferable>: TransferRepresentation, @u
     public init(importedContentType: UTType, importing: @escaping @Sendable (Data) async throws -> Item) { type = importedContentType; exporting = nil; self.importing = importing }
 }
 extension DataRepresentation: Exports {
-    func exports() -> [_MachdockExport] { exporting.map { e in [_MachdockExport(type: type, run: { (try await e($0 as! Item), nil) })] } ?? [] }
+    func exports() -> [_WinMacExport] { exporting.map { e in [_WinMacExport(type: type, run: { (try await e($0 as! Item), nil) })] } ?? [] }
 }
 public struct ProxyRepresentation<Item: Transferable, ProxyRepresentation: Transferable>: TransferRepresentation, @unchecked Sendable {
     public typealias Body = Never
@@ -68,9 +68,9 @@ public struct ProxyRepresentation<Item: Transferable, ProxyRepresentation: Trans
     public init(importing: @escaping @Sendable (ProxyRepresentation) throws -> Item) { exporting = nil }
 }
 extension ProxyRepresentation: Exports {
-    func exports() -> [_MachdockExport] {
+    func exports() -> [_WinMacExport] {
         guard let e = exporting else { return [] }
-        return _machdockExports(ProxyRepresentation.self).map { x in _MachdockExport(type: x.type, name: x.name, run: { try await x.run(try await e($0 as! Item)) }) }
+        return _winmacExports(ProxyRepresentation.self).map { x in _WinMacExport(type: x.type, name: x.name, run: { try await x.run(try await e($0 as! Item)) }) }
     }
 }
 public struct CodableRepresentation<Item, Encoder, Decoder>: TransferRepresentation, @unchecked Sendable where Item: Transferable, Item: Decodable, Item: Encodable, Encoder: TopLevelEncoder, Decoder: TopLevelDecoder, Encoder.Output == Data, Decoder.Input == Data {
@@ -82,7 +82,7 @@ extension CodableRepresentation {
     public init(for itemType: Item.Type = Item.self, contentType: UTType) where Encoder == JSONEncoder, Decoder == JSONDecoder { self.init(for: itemType, contentType: contentType, encoder: JSONEncoder(), decoder: JSONDecoder()) }
 }
 extension CodableRepresentation: Exports {
-    func exports() -> [_MachdockExport] { let e = encoder; return [_MachdockExport(type: type, run: { (try e.encode($0 as! Item), nil) })] }
+    func exports() -> [_WinMacExport] { let e = encoder; return [_WinMacExport(type: type, run: { (try e.encode($0 as! Item), nil) })] }
 }
 public struct TupleTransferRepresentation<Item: Transferable, Value>: TransferRepresentation, @unchecked Sendable {
     public typealias Body = Never
@@ -90,9 +90,9 @@ public struct TupleTransferRepresentation<Item: Transferable, Value>: TransferRe
     public init(_ value: Value) { self.value = value }
 }
 extension TupleTransferRepresentation: Exports {
-    func exports() -> [_MachdockExport] {
-        Mirror(reflecting: value).children.flatMap { c -> [_MachdockExport] in
-            func go<R: TransferRepresentation>(_ r: R) -> [_MachdockExport] { CoreTransferable.exports(of: r) }
+    func exports() -> [_WinMacExport] {
+        Mirror(reflecting: value).children.flatMap { c -> [_WinMacExport] in
+            func go<R: TransferRepresentation>(_ r: R) -> [_WinMacExport] { CoreTransferable.exports(of: r) }
             if let r = c.value as? any TransferRepresentation { return go(r) }
             return []
         }
@@ -102,7 +102,7 @@ struct NamedRepresentation<Base: TransferRepresentation>: TransferRepresentation
     typealias Item = Base.Item
     typealias Body = Never
     let base: Base, name: String?
-    func exports() -> [_MachdockExport] { CoreTransferable.exports(of: base).map { var e = $0; e.name = name ?? e.name; return e } }
+    func exports() -> [_WinMacExport] { CoreTransferable.exports(of: base).map { var e = $0; e.name = name ?? e.name; return e } }
 }
 extension TransferRepresentation {
     public func suggestedFileName(_ fileName: String) -> some TransferRepresentation { NamedRepresentation(base: self, name: fileName) }

@@ -5,7 +5,7 @@ import _Concurrency
 
 struct NotSupported: Error {}
 public final class ImageAnalysis: @unchecked Sendable { public var transcript: String { "" }; init() {} }
-@objc(VKCMachdockAnalyzer) final class Dummy: NSObject {}
+@objc(VKCWinMacAnalyzer) final class Dummy: NSObject {}
 public final class ImageAnalyzer {
     public struct AnalysisTypes: OptionSet, Sendable {
         public let rawValue: UInt

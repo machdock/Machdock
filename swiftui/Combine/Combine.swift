@@ -539,8 +539,8 @@ final public class ObservableObjectPublisher: Publisher {
         for f in l { f() }
         hub.send((), keep: false)
     }
-    final public func _machdockListen(_ key: Int, _ f: @escaping () -> Void) { hub.lock.with { listeners[key] = f } }
-    final public func _machdockForget(_ key: Int) { _ = hub.lock.with { listeners.removeValue(forKey: key) } }
+    final public func _winmacListen(_ key: Int, _ f: @escaping () -> Void) { hub.lock.with { listeners[key] = f } }
+    final public func _winmacForget(_ key: Int) { _ = hub.lock.with { listeners.removeValue(forKey: key) } }
 }
 
 /// One publisher per object. Entries hold the object weakly and are swept when they pile up.
@@ -553,7 +553,7 @@ let entriesLock = Lock()
 var entries: [ObjectIdentifier: Entry] = [:]
 var sweepAt = 256
 
-public func _machdockPublisher(of o: AnyObject) -> ObservableObjectPublisher {
+public func _winmacPublisher(of o: AnyObject) -> ObservableObjectPublisher {
     let id = ObjectIdentifier(o)
     var old: [ObjectIdentifier: Entry] = [:] // freed after the lock
     let r: (ObservableObjectPublisher, Bool) = entriesLock.with {
@@ -579,7 +579,7 @@ public func _machdockPublisher(of o: AnyObject) -> ObservableObjectPublisher {
 }
 
 extension ObservableObject where ObjectWillChangePublisher == ObservableObjectPublisher {
-    public var objectWillChange: ObservableObjectPublisher { _machdockPublisher(of: self) }
+    public var objectWillChange: ObservableObjectPublisher { _winmacPublisher(of: self) }
 }
 
 protocol AnyPublished { func attach(_ p: ObservableObjectPublisher) }
@@ -629,7 +629,7 @@ final class PublishedBox<Value> {
         get { object[keyPath: storageKeyPath].box.value }
         set {
             let b = object[keyPath: storageKeyPath].box
-            if b.change == nil { b.change = _machdockPublisher(of: object) }
+            if b.change == nil { b.change = _winmacPublisher(of: object) }
             b.set(newValue)
         }
     }
